@@ -548,7 +548,7 @@ with st.sidebar:
     _cur_mode = st.session_state.app_mode_radio
     st.markdown(f"""
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.4rem;margin-top:0.1rem;margin-bottom:0.4rem;">
-  <div style="text-align:center;"><div style="width:5px;height:5px;border-radius:50%;margin:0 auto;background:{'#2d6a4f' if _cur_mode == 'analyze' else 'transparent'};box-shadow:{'0 0 6px #2d6a4f' if _cur_mode == 'analyze' else 'none'};"></div></div>
+  <div style="text-align:center;"><div style="width:5px;height:5px;border-radius:50%;margin:0 auto;background:{'#9b1c1c' if _cur_mode == 'analyze' else 'transparent'};box-shadow:{'0 0 6px #2d6a4f' if _cur_mode == 'analyze' else 'none'};"></div></div>
   <div style="text-align:center;"><div style="width:5px;height:5px;border-radius:50%;margin:0 auto;background:{'#2d6a4f' if _cur_mode == 'discover' else 'transparent'};box-shadow:{'0 0 6px #2d6a4f' if _cur_mode == 'discover' else 'none'};"></div></div>
 </div>""", unsafe_allow_html=True)
 
@@ -890,40 +890,40 @@ The combination with the highest Sharpe ratio across all iterations is returned.
 No guarantee of global optimality. Results vary across runs.
             """)
 
-# ── Header ─────────────────────────────────────────────────────────────────
-col_title, col_badge = st.columns([5, 1])
-with col_title:
-    st.markdown("""
-<div style="margin-bottom:0.5rem;">
-  <div style="font-family:'IBM Plex Mono',monospace;font-size:3rem;font-weight:600;
-              color:#1a1a18;letter-spacing:-0.03em;line-height:1;">
-    Quant<span style="color:#2d6a4f;">Frame</span><span style="color:#8a8072;font-size:1.4rem;font-weight:400;letter-spacing:0;vertical-align:super;margin-left:0.15em;">v2</span>
-  </div>
-  <div style="font-family:'IBM Plex Mono',monospace;font-size:0.85rem;
-              color:#8a8072;letter-spacing:0.18em;text-transform:uppercase;
-              margin-top:0.4rem;">
-    Modern Portfolio Theory &nbsp;·&nbsp; Factor Risk &nbsp;·&nbsp; Decision Analytics
-  </div>
-  <div style="font-family:'IBM Plex Mono',monospace;font-size:0.8rem;
-              color:#b0a898;margin-top:0.5rem;letter-spacing:0.04em;">
-    Built by&nbsp;
-    <span style="color:#2d6a4f;font-weight:600;font-size:0.85rem;">Fulton Pace</span>
-    <span style="color:#d6cfc4;margin:0 0.6rem;">·</span>
-    Market data via&nbsp;<span style="color:#b5873a;font-weight:500;">Yahoo Finance</span>
-    <span style="color:#d6cfc4;margin:0 0.6rem;">·</span>
-    <a href="https://github.com/fultonpace/quantframe" target="_blank"
-       style="color:#2e86ab;text-decoration:none;font-weight:500;">
-      Open source ↗
-    </a>
-  </div>
-</div>
-""", unsafe_allow_html=True)
-with col_badge:
-    st.markdown('<div style="padding-top:1.4rem;text-align:right;"><span class="badge" style="font-size:0.65rem;padding:0.25rem 0.75rem;">v2.0</span></div>', unsafe_allow_html=True)
-    if st.button("ℹ  About", key="btn_about_open"):
-        st.session_state.show_about = True
+# # ── Header ─────────────────────────────────────────────────────────────────
+# col_title, col_badge = st.columns([5, 1])
+# with col_title:
+#     st.markdown("""
+# <div style="margin-bottom:0.5rem;">
+#   <div style="font-family:'IBM Plex Mono',monospace;font-size:3rem;font-weight:600;
+#               color:#1a1a18;letter-spacing:-0.03em;line-height:1;">
+#     Quant<span style="color:#2d6a4f;">Frame</span><span style="color:#8a8072;font-size:1.4rem;font-weight:400;letter-spacing:0;vertical-align:super;margin-left:0.15em;">v2</span>
+#   </div>
+#   <div style="font-family:'IBM Plex Mono',monospace;font-size:0.85rem;
+#               color:#8a8072;letter-spacing:0.18em;text-transform:uppercase;
+#               margin-top:0.4rem;">
+#     Modern Portfolio Theory &nbsp;·&nbsp; Factor Risk &nbsp;·&nbsp; Decision Analytics
+#   </div>
+#   <div style="font-family:'IBM Plex Mono',monospace;font-size:0.8rem;
+#               color:#b0a898;margin-top:0.5rem;letter-spacing:0.04em;">
+#     Built by&nbsp;
+#     <span style="color:#2d6a4f;font-weight:600;font-size:0.85rem;">Fulton Pace</span>
+#     <span style="color:#d6cfc4;margin:0 0.6rem;">·</span>
+#     Market data via&nbsp;<span style="color:#b5873a;font-weight:500;">Yahoo Finance</span>
+#     <span style="color:#d6cfc4;margin:0 0.6rem;">·</span>
+#     <a href="https://github.com/fultonpace/quantframe" target="_blank"
+#        style="color:#2e86ab;text-decoration:none;font-weight:500;">
+#       Open source ↗
+#     </a>
+#   </div>
+# </div>
+# """, unsafe_allow_html=True)
+# with col_badge:
+#     st.markdown('<div style="padding-top:1.4rem;text-align:right;"><span class="badge" style="font-size:0.65rem;padding:0.25rem 0.75rem;">v2.0</span></div>', unsafe_allow_html=True)
+#     if st.button("ℹ  About", key="btn_about_open"):
+#         st.session_state.show_about = True
 
-st.markdown('<hr class="divider">', unsafe_allow_html=True)
+# st.markdown('<hr class="divider">', unsafe_allow_html=True)
 
 # ── About Modal ───────────────────────────────────────────────────────────────
 if st.session_state.get("show_about", False):
@@ -1601,17 +1601,18 @@ if not run_btn:
     _html = (
         '<div style="max-width:640px;margin:1.5rem auto 2rem auto;font-family:\'IBM Plex Mono\',monospace;">'
         '<div style="background:#ffffff;border:1px solid #e0d9ce;border-radius:6px;padding:2rem 2.25rem;">'
-        '<div style="font-size:0.58rem;letter-spacing:0.18em;text-transform:uppercase;color:#8a8072;margin-bottom:0.3rem;">Ready to optimize</div>'
-        '<div style="font-size:1rem;font-weight:600;color:#1a1a18;margin-bottom:1.25rem;">Mean-Variance Optimization</div>'
+        '<div style="font-size:0.58rem;letter-spacing:0.18em;text-transform:uppercase;color:#8a8072;margin-bottom:0.3rem;">Cornell Fintech Club</div>'
+        '<div style="font-size:1rem;font-weight:600;color:#1a1a18;margin-bottom:1.25rem;">Portfolio Risk Room</div>'
         '<div style="font-size:0.72rem;color:#4a4a45;line-height:2;">'
-        'The optimizer will find the allocation across your selected universe that maximizes '
-        'risk-adjusted return — specifically, the <b style="color:#2d6a4f;">Sharpe ratio</b>. '
-        'It will respect your weight bounds and holdings limit, then deliver three portfolios for comparison: '
-        'the <b style="color:#7b2d8b;">tangency portfolio</b> that sits on the efficient frontier at maximum Sharpe, '
-        'the <b style="color:#2e86ab;">minimum variance</b> portfolio that takes the least risk for any given return, '
-        'and an <b style="color:#e07b39;">equal-weight baseline</b>. '
-        f'Your <b style="color:{_preset_color};">selected risk profile</b> determines which of these '
-        'is highlighted as your primary portfolio across all tabs.'
+        # 'The optimizer will find the allocation across your selected universe that maximizes '
+        # 'risk-adjusted return — specifically, the <b style="color:#2d6a4f;">Sharpe ratio</b>. '
+        # 'It will respect your weight bounds and holdings limit, then deliver three portfolios for comparison: '
+        # 'the <b style="color:#7b2d8b;">tangency portfolio</b> that sits on the efficient frontier at maximum Sharpe, '
+        # 'the <b style="color:#2e86ab;">minimum variance</b> portfolio that takes the least risk for any given return, '
+        # 'and an <b style="color:#e07b39;">equal-weight baseline</b>. '
+        # f'Your <b style="color:{_preset_color};">selected risk profile</b> determines which of these '
+        # 'is highlighted as your primary portfolio across all tabs.'
+        'A simulated hedge fund risk platform that analyzes a fictional portfolio and identifies where its biggest risks and exposures come from. Includes factor models, portfolio analytics, and stress tests for scenarios like market crashes, rate shocks, or sector selloffs. This is a tool similar to what an investment firm might use to understand and manage portfolio risk.'
         '</div>'
         '</div></div>'
     )
@@ -1789,12 +1790,13 @@ rf_daily = rf / 252
 bench_ret = bench.pct_change().dropna()
 
 # ── Tabs ──────────────────────────────────────────────────────────────────────
-tab1, tab2, tab3, tab4 = st.tabs([
-    "  📐  Efficient Frontier  ",
-    "  📊  Risk Analytics  ",
-    "  🔁  Rolling Metrics  ",
-    "  📋  Portfolio Report  ",
-])
+# # Only the Fund Risk Monitor is shown. Tabs 1-4 still run, but their output is hidden.
+st.markdown("""<style>
+.st-key-hidden_tabs {display: none !important;}
+[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"], [data-testid="collapsedControl"] {display: none !important;}
+</style>""", unsafe_allow_html=True)
+tab1 = tab2 = tab3 = tab4 = st.container(key="hidden_tabs")
+tab5 = st.container()
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # TAB 1 — EFFICIENT FRONTIER
@@ -2466,3 +2468,6 @@ Historical returns are not indicative of future performance. Transaction costs a
     if st.button("ℹ  About QuantFrame v2", key="btn_about_footer"):
         st.session_state.show_about = True
         st.rerun()
+
+
+exec(open("fund_monitor_tab.py").read())
