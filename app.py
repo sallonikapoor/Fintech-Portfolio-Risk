@@ -18,7 +18,7 @@ warnings.filterwarnings("ignore")
 
 # ── Page Config ─────────────────────────────────────────────────────────────
 st.set_page_config(
-    page_title="QuantFrame v2 | Portfolio Intelligence",
+    page_title="Portfolio Risk Room | Portfolio Intelligence",
     page_icon="logo.svg",
     layout="wide",
     initial_sidebar_state="expanded",
