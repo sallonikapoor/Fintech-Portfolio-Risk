@@ -158,3 +158,12 @@ Format: date · decision · reason · alternative considered.
 - `backend/app/settings.py`: appended the `LLM_*` settings. `backend/app/schemas.py`: appended the parse models. `backend/app/main.py`: registers `llm_routes`.
 - `backend/pyproject.toml` / `uv.lock`: `httpx` declared directly (it was already installed through `fastapi[standard]`).
 - New `config/settings.example.env` (the repo had none).
+
+### Phase 4 frontend
+- **"Describe a scenario" card above the custom builder.** It has a textarea with a 500-character counter, three example chips and a Generate button. The button reads "Loading model…" after 3 s, and ⌘/Ctrl+Enter also generates. Results show the code-built interpretation (blue) and warnings (amber). The card hides its input and shows the setup message whenever `/parse/status` says it's not enabled. 502/503/504 errors show inline, and the manual builder always stays usable.
+- **The draft fills the builder by remounting it** (`key` bump plus an `initial` prop that converts decimals to the builder's % strings). The builder's fields stay editable. **Nothing auto-runs:** Run is the same separate button as before, and the e2e test asserts that no `/stress/run` request is sent until it is clicked.
+- **Playwright mocks both parse endpoints in the browser** (`page.route`), so CI needs no Ollama.
+
+### Edits to pre-existing files (Phase 4 frontend)
+- `frontend/components/stress/custom-builder.tsx`: optional `initial` prop. I also fixed the sector-shock input stretching full width (conflicting `w-full`/`w-28` classes).
+- `frontend/components/stress/stress-view.tsx`: renders `DescribeScenario` and keys the builder to the latest draft. `frontend/lib/api/hooks.ts`: appended `useParseStatus`, `useParseScenario`. Generated API types regenerated.

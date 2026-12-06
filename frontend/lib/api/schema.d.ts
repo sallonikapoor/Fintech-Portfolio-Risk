@@ -309,6 +309,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stress/parse/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Parse Status */
+        get: operations["parse_status_api_stress_parse_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stress/parse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Parse
+         * @description Translate text into a draft custom scenario for review in the builder. Returns no P&L.
+         */
+        post: operations["parse_api_stress_parse_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -930,6 +967,40 @@ export interface components {
             tickers: number;
             /** Warnings */
             warnings?: string[];
+        };
+        /** ScenarioParseIn */
+        ScenarioParseIn: {
+            /**
+             * Text
+             * @description Plain-English scenario, e.g. 'oil spikes 40% and tech drops 15%'
+             */
+            text: string;
+        };
+        /** ScenarioParseOut */
+        ScenarioParseOut: {
+            /** @description Draft for the custom builder. Not run. */
+            scenario: components["schemas"]["CustomScenarioIn"];
+            /**
+             * Interpretation
+             * @description Restatement built in code from the validated scenario
+             */
+            interpretation: string;
+            /** Warnings */
+            warnings?: string[];
+        };
+        /** ScenarioParseStatus */
+        ScenarioParseStatus: {
+            /**
+             * Enabled
+             * @description LLM server reachable and the model is available
+             */
+            enabled: boolean;
+            /** Reachable */
+            reachable: boolean;
+            /** Model */
+            model: string;
+            /** Detail */
+            detail?: string | null;
         };
         /** SecurityRow */
         SecurityRow: {
@@ -1778,6 +1849,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StressResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    parse_status_api_stress_parse_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScenarioParseStatus"];
+                };
+            };
+        };
+    };
+    parse_api_stress_parse_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScenarioParseIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScenarioParseOut"];
                 };
             };
             /** @description Validation Error */
