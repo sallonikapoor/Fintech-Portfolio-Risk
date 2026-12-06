@@ -1,0 +1,12 @@
+# ETF-proxy factors, copied from fund_monitor_tab.py factor_returns(). "minus" makes a long-short spread.
+lambda_ewma: 0.94
+factors:
+  - {name: Market,   long: SPY}
+  - {name: Size,     long: IWM,  minus: SPY}
+  - {name: Value,    long: IWD,  minus: IWF}
+  - {name: Momentum, long: MTUM, minus: SPY}
+  - {name: Quality,  long: QUAL, minus: SPY}
+  - {name: Low Vol,  long: USMV, minus: SPY}
+  - {name: Rates,    long: IEF}
+  - {name: Credit,   long: HYG,  minus: IEF}
+  - {name: Oil,      long: USO}

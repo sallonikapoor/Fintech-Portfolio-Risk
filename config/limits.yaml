@@ -1,0 +1,16 @@
+# Values copied verbatim from fund_monitor_tab.py (LIMITS, WARN_AT, HIGH_PCTR, PARTICIPATION).
+warning_threshold: 0.80        # warn at 80% of a limit
+high_pctr_flag: 0.05           # "high" risk contribution for the risk-without-reward flag
+participation: 0.20            # share of 20-day average daily volume tradable per day
+limits:
+  single_name_max_abs_weight: 0.10
+  sector_max_gross: 0.30
+  sector_max_net: 0.20
+  gross_exposure_max: 2.00
+  net_exposure_max: 0.80
+  top10_max_gross_share: 0.60
+  var_99_1d_max_pct_nav: 0.03
+  portfolio_vol_annual_max: 0.18
+  single_name_max_pctr: 0.15
+  beta_to_spy_max_abs: 0.80
+  days_to_liquidate_max: 5
