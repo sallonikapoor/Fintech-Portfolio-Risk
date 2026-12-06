@@ -1,0 +1,68 @@
+"use client";
+
+import Link from "next/link";
+import { Bell, Moon, Sun } from "lucide-react";
+import { useTheme } from "next-themes";
+import { useHealth, useLimits, useSummary } from "@/lib/api/hooks";
+import { date, money } from "@/lib/format";
+import { Button } from "@/components/ui/button";
+
+export function TopBar() {
+  const health = useHealth();
+  const summary = useSummary();
+  const limits = useLimits("active");
+  const { resolvedTheme, setTheme } = useTheme();
+  const alertCount = limits.data ? limits.data.breaches + limits.data.warnings_count : null;
+
+  return (
+    <header className="sticky top-0 z-20 flex h-14 items-center gap-6 border-b bg-background/95 px-6 backdrop-blur">
+      <div className="min-w-0">
+        <div className="truncate text-sm font-semibold">{health.data?.fund_name ?? "Portfolio Risk Room"}</div>
+        <div className="text-xs text-muted-foreground">
+          {health.isError
+            ? "API unreachable"
+            : health.data?.status === "no_data"
+              ? "No price data: run make data"
+              : `As of ${date(health.data?.as_of)}`}
+        </div>
+      </div>
+      <div className="ml-auto flex items-center gap-6">
+        <div className="text-right">
+          <div className="text-[11px] uppercase tracking-wide text-muted-foreground">NAV</div>
+          <div className="text-sm font-semibold tabular-nums">{summary.data ? money(summary.data.nav) : "—"}</div>
+        </div>
+        <div className="text-right">
+          <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Data refreshed</div>
+          <div className="text-xs tabular-nums">
+            {health.data?.last_refresh?.replace("T", " ").slice(0, 16) ?? "—"} UTC
+          </div>
+        </div>
+        <Link
+          href="/#limits"
+          className="relative rounded-md p-2 hover:bg-muted"
+          aria-label={alertCount === null ? "Alerts" : `${alertCount} active alerts`}
+          title={limits.data ? `${limits.data.breaches} breaches, ${limits.data.warnings_count} warnings` : "Alerts"}
+        >
+          <Bell className="size-5" aria-hidden />
+          {alertCount !== null && alertCount > 0 && (
+            <span
+              data-testid="alert-count"
+              className={`absolute -top-0.5 -right-0.5 min-w-5 rounded-full px-1 text-center text-[11px] font-semibold leading-5 text-white ${limits.data!.breaches > 0 ? "bg-[#dc3c3d]" : "bg-[#d97706]"}`}
+            >
+              {alertCount}
+            </span>
+          )}
+        </Link>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="Toggle dark mode"
+          onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+        >
+          <Sun className="hidden size-4 dark:block" aria-hidden />
+          <Moon className="size-4 dark:hidden" aria-hidden />
+        </Button>
+      </div>
+    </header>
+  );
+}
