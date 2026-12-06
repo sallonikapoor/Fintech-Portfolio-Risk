@@ -128,3 +128,33 @@ Format: date · decision · reason · alternative considered.
 
 ### Edits to pre-existing files (B3)
 - `frontend/components/shell/sidebar.tsx`: the Stress Testing entry is now a live link (the disabled "Coming soon" item was removed). `frontend/lib/api/hooks.ts`: appended stress hooks. Generated API types regenerated.
+
+## 2026-12-05 (Phase 4 · natural-language scenarios, per `AGENTS_PHASE4_LLM_SCENARIOS_OPENSOURCE.md`)
+
+- **Runtime: Ollama's OpenAI-compatible API** (`LLM_BASE_URL=http://localhost:11434/v1`, `LLM_MODEL=llama3.2:3b`, optional `LLM_API_KEY`, sent as a bearer token only if set). Plain `httpx` against `POST {base}/chat/completions`, with no LLM SDK or framework. Any other OpenAI-compatible host works by changing env vars.
+- **One schema-constrained call:** `response_format: json_schema` with `CustomScenarioIn.model_json_schema()` (the same model `/api/stress/run` accepts), `temperature 0`, `max_tokens 600`, and a 60 s timeout. If the server answers 400/422 (json_schema unsupported), it falls back **once** to `json_object` with the schema pasted into the system prompt. If the content isn't a JSON object, it retries **once**; after that it returns 502.
+- **Prompt:** a short system prompt plus 4 few-shot pairs built from the real config. Factor names and their ETF definitions come from `config/factors.yaml` via `stress.shockable_factors()` (the builder's source). Sectors come from `stress.known_sectors()` at call time. An example is included only if its names exist.
+- **Everything the model returns is validated in code:**
+  - Names are matched case-insensitively against the allowed lists. Unknown names and non-numeric values are dropped, each with a warning.
+  - Factor and sector shocks are clamped to ±100% and rates to ±500 bp, with a warning (tighter than `/stress/run`'s ±500% / ±1000 bp).
+  - If a value is above 100% but its number appears as a percent in the user's text ("40%" and the model wrote 40), it is divided by 100, with a warning. · This small extra guard fixes the commonest small-model unit slip instead of clamping it to an absurd ±100%.
+- **Interpretation is built in code** from the validated scenario ("Understood as: Oil +40%, Information Technology sector −15%. …"), never written by the model.
+- **Sign check** (direction words like drop/fall/crash/selloff/plunge/down and rise/spike/surge/up/jump/rally):
+  - With exactly one shock and one-directional wording, a contradicting sign is flipped, with a warning.
+  - With several shocks and any direction words, nothing is changed and the user is told to double-check signs.
+- **Assumed magnitudes:** if the text has no numbers, the warning says every magnitude was assumed. If it has fewer numbers than shocks, the warning says some were assumed.
+- **Guards:** 500-character cap (empty or longer gives 422) and an in-memory limit of 20 requests per rolling minute (429).
+- **Errors:**
+  - Connection refused → 503 "LLM server not reachable…".
+  - 404 → 503 naming `ollama pull <model>`.
+  - 401/403 → 503 "check LLM_API_KEY".
+  - Timeout → 504.
+  - Bad output after one retry → 502.
+- **`GET /api/stress/parse/status`** probes `GET {base}/models` (2 s timeout, cached 30 s). It adds `reachable` and `detail` to the doc's `{enabled, model}`: `enabled` is true only when the server is reachable **and** lists the model, so the UI can say "run `ollama pull …`" instead of failing on Generate. Hosts that return an empty model list are treated as enabled.
+- **The parse endpoint never runs a scenario and returns no P&L.** Tests assert that `stress.run` is never called. The LLM code lives in `services/llm_scenarios.py` and `api/llm_routes.py`; `scenarios/` stays network-free.
+- **Tests mock the server with `httpx.MockTransport`** through a module-level `_transport` hook. No network, no model.
+
+### Edits to pre-existing files (Phase 4 backend)
+- `backend/app/settings.py`: appended the `LLM_*` settings. `backend/app/schemas.py`: appended the parse models. `backend/app/main.py`: registers `llm_routes`.
+- `backend/pyproject.toml` / `uv.lock`: `httpx` declared directly (it was already installed through `fastapi[standard]`).
+- New `config/settings.example.env` (the repo had none).
