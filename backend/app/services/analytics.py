@@ -92,6 +92,7 @@ class AnalyticsSnapshot:
     checks: list[LimitCheck]
     limits_cfg: dict[str, Any]
     warnings: list[str] = field(default_factory=list)
+    ewma_lambda: float = 0.94
 
     @property
     def tickers(self) -> list[str]:
@@ -258,6 +259,7 @@ def build_snapshot(
     holdings["vol_63d"] = mt.realized_vol(rets[tick], 63)
     holdings["pctr"] = pctr
     holdings["days_to_liquidate"] = days_liq
+    holdings["adv20"] = adv20.where(liq_ok)
     holdings["status"] = [pos_status.get(t, "ok") for t in tick]
 
     nav_series = cash + px[tick] @ qty
@@ -287,6 +289,7 @@ def build_snapshot(
         checks=checks,
         limits_cfg=limits_cfg,
         warnings=warnings,
+        ewma_lambda=float(factors_cfg["lambda_ewma"]),
     )
 
 
@@ -309,6 +312,47 @@ def performance(s: AnalyticsSnapshot, range_: str) -> pd.DataFrame:
     )
 
 
+PNL_WINDOWS = ["1D", "1W", "MTD", "1M", "3M", "YTD", "1Y", "since_start"]
+
+
+@dataclass(frozen=True)
+class PnlResult:
+    t0: pd.Timestamp
+    t1: pd.Timestamp
+    table: pd.DataFrame  # index ticker: pnl_usd, pnl_pct_nav, weight, pctr, sector, asset_class
+    nav0: float
+    nav1: float
+
+
+def pnl(s: AnalyticsSnapshot, window: str, method: Method) -> PnlResult:
+    """Ex-post P&L per position over the window, quantities held constant (as in the Streamlit app)."""
+    t0 = s.px.index[0] if window == "since_start" else mt.period_start(s.px.index, window)  # type: ignore[arg-type]
+    if t0 is None:
+        raise DataUnavailable(f"Window {window} is longer than the cached history.")
+    res = rc.pnl_contributions(s.qty.to_numpy(), s.px.loc[t0].to_numpy(), s.px.iloc[-1].to_numpy(), s.cash)
+    h = s.holdings
+    table = pd.DataFrame(
+        {
+            "pnl_usd": res.pnl,
+            "pnl_pct_nav": res.contribution,
+            "weight": h["weight"],
+            "pctr": s.contributions[method].pctr,
+            "sector": h["sector"],
+            "asset_class": h["asset_class"],
+        },
+        index=h.index,
+    )
+    return PnlResult(t0, s.px.index[-1], table, res.nav0, res.nav1)
+
+
+def volatility(s: AnalyticsSnapshot, lam: float) -> pd.DataFrame:
+    """Per-holding realized vol (21/63/252d) and EWMA vol over the 252d window, all annualized."""
+    R = s.rets[s.tickers]
+    out = pd.DataFrame({f"vol_{n}d": mt.realized_vol(R, n) for n in (21, 63, 252)})
+    out["vol_ewma"] = mt.ewma_vol(R.tail(252), lam)
+    return out
+
+
 # ── in-memory snapshot cache, keyed by the cache file's mtime ───────────────────
 _lock = threading.Lock()
 _cache: dict[str, Any] = {}
@@ -329,6 +373,17 @@ def get_snapshot() -> AnalyticsSnapshot:
             )
             _cache.update(key=key, snap=snap)
         return _cache["snap"]
+
+
+def refresh_prices() -> list[str]:
+    """Re-download prices (network) and drop the in-memory snapshot. Raises DownloadFailed on failure."""
+    from app.data import market_data
+
+    missing = market_data.download(
+        required_tickers(), settings.HISTORY_YEARS, settings.PRICES_PATH, require_all=True
+    )
+    clear_cache()
+    return missing
 
 
 def clear_cache() -> None:

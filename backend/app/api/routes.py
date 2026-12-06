@@ -4,7 +4,7 @@ from typing import Literal
 
 import numpy as np
 import pandas as pd
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 
 from app import schemas, settings
 from app.risk import metrics as mt
@@ -237,4 +237,142 @@ def limits(status: Literal["all", "active"] = "all") -> schemas.Limits:
         breaches=sum(c.status == "breach" for c in s.checks),
         warnings_count=sum(c.status == "warning" for c in s.checks),
         checks=[schemas.LimitRow(**vars(c)) for c in checks],
+    )
+
+
+# ── Tier 2 ────────────────────────────────────────────────────────────────────
+@router.get("/exposures/concentration", response_model=schemas.Concentration)
+def concentration(top_n: int = Query(10, ge=1, le=50)) -> schemas.Concentration:
+    s = _snap()
+    h = s.holdings
+    gross = float(h["weight"].abs().sum())
+    top = h.loc[h["weight"].abs().sort_values(ascending=False).index[:top_n]]
+    dtl_max = float(s.limits_cfg["limits"]["days_to_liquidate_max"])
+    liq = h.sort_values("days_to_liquidate", ascending=False, na_position="first")
+    status = {c.scope.split(":", 1)[1]: c for c in s.checks if c.limit_id == "days_to_liquidate_max"}
+    return schemas.Concentration(
+        **_env(s),
+        top_n=top_n,
+        top=[
+            schemas.TopPosition(
+                ticker=str(t),
+                name=r["name"],
+                sector=r["sector"],
+                side=r["side"],
+                weight=float(r["weight"]),
+                share_of_gross=abs(float(r["weight"])) / gross,
+            )
+            for t, r in top.iterrows()
+        ],
+        top5_share=s.concentration.top5_share,
+        top10_share=s.concentration.top10_share,
+        hhi=s.concentration.hhi,
+        effective_n=s.concentration.effective_n,
+        positions=len(h),
+        participation=float(s.limits_cfg["participation"]),
+        days_to_liquidate_max=dtl_max,
+        liquidity=[
+            schemas.LiquidityRow(
+                ticker=str(t),
+                shares=float(r["shares"]),
+                adv20=_opt(r["adv20"]),
+                days_to_liquidate=_opt(r["days_to_liquidate"]),
+                utilization=status[t].utilization if t in status else None,
+                status=status[t].status if t in status else None,
+            )
+            for t, r in liq.iterrows()
+        ],
+    )
+
+
+@router.get("/risk/volatility", response_model=schemas.Volatility)
+def volatility() -> schemas.Volatility:
+    s = _snap()
+    v = an.volatility(s, s.ewma_lambda)
+    navr = s.nav_series.pct_change()
+    roll = pd.DataFrame({"vol_21d": mt.rolling_vol(navr, 21), "vol_63d": mt.rolling_vol(navr, 63)}).dropna(
+        how="all"
+    )
+    return schemas.Volatility(
+        **_env(s),
+        ewma_lambda=s.ewma_lambda,
+        ex_ante_vol=s.contributions[s.default_method].sigma * ANN,
+        holdings=[
+            schemas.HoldingVol(
+                ticker=str(t), sector=s.holdings.loc[t, "sector"], **{k: float(r[k]) for k in v.columns}
+            )
+            for t, r in v.iterrows()
+        ],
+        portfolio_rolling=[
+            schemas.VolPoint(date=d.date(), vol_21d=_opt(r.vol_21d), vol_63d=_opt(r.vol_63d))
+            for d, r in roll.iterrows()
+        ],
+    )
+
+
+@router.get("/pnl/contributions", response_model=schemas.PnlContributions)
+def pnl_contributions(
+    window: Literal["1D", "1W", "MTD", "1M", "3M", "YTD", "1Y", "since_start"] = "YTD",
+    method: Literal["factor", "historical"] | None = None,
+    group_by: Literal["position", "sector", "asset_class"] = "position",
+) -> schemas.PnlContributions:
+    s = _snap()
+    try:
+        m = s.method(method)
+        res = an.pnl(s, window, m)
+    except an.DataUnavailable as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+    flag = float(s.limits_cfg["high_pctr_flag"])
+    t = res.table
+    if group_by != "position":
+        t = t.groupby(group_by)[["pnl_usd", "pnl_pct_nav", "weight", "pctr"]].sum()
+        t["sector"] = None
+    rows = [
+        schemas.PnlRow(
+            key=str(k),
+            sector=r["sector"],
+            weight=float(r["weight"]),
+            pnl_usd=float(r["pnl_usd"]),
+            pnl_pct_nav=float(r["pnl_pct_nav"]),
+            pctr=float(r["pctr"]),
+            risk_without_reward=bool(r["pctr"] > flag and r["pnl_pct_nav"] < 0),
+        )
+        for k, r in t.iterrows()
+    ]
+    rows.sort(key=lambda r: abs(r.pctr), reverse=True)
+    total = res.nav1 - res.nav0
+    return schemas.PnlContributions(
+        **_env(s),
+        window=window,
+        method=m,
+        group_by=group_by,
+        start=res.t0.date(),
+        end=res.t1.date(),
+        nav_start=res.nav0,
+        nav_end=res.nav1,
+        total_pnl_usd=total,
+        total_pnl_pct_nav=total / res.nav0,
+        high_pctr_flag=flag,
+        rows=rows,
+    )
+
+
+@router.post("/data/refresh", response_model=schemas.RefreshResult)
+def refresh() -> schemas.RefreshResult:
+    """Re-download prices (the only network call in the API), then recompute the snapshot."""
+    from app.data.market_data import DownloadFailed
+
+    try:
+        missing = an.refresh_prices()
+    except DownloadFailed as e:
+        raise HTTPException(status_code=502, detail=str(e)) from e
+    except Exception as e:  # network errors from yfinance; report them, never fake success
+        raise HTTPException(status_code=502, detail=f"Price download failed: {e}") from e
+    s = _snap()
+    return schemas.RefreshResult(
+        status="ok",
+        as_of=s.as_of,
+        last_refresh=s.last_refresh,
+        tickers=len(an.required_tickers()) - len(missing),
+        warnings=list(s.warnings),
     )

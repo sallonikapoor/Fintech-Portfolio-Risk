@@ -9,7 +9,7 @@ Applies to the API in `backend/`. The formulas marked **(ported)** are copied fr
 ## Exposure and concentration
 - **Gross / net / long / short**: `Σ|w|`, `Σw`, `Σ max(w,0)`, `Σ min(w,0)`.
 - **Sector (or asset class) exposure**: the same sums within each group. (ported)
-- **Top-N share of gross**: `Σ` of the N largest `|w|` divided by `Σ|w|`. (top-10 ported)
+- **Top-N share of gross** (top-5 and top-10): `Σ` of the N largest `|w|` divided by `Σ|w|`. (top-10 ported)
 - **HHI / effective N**: `h_i = |w_i| / Σ|w|`, `HHI = Σ h_i²`, `N_eff = 1/HHI`. These measure how concentrated the book is.
 - **Days to liquidate**: `|qty| / (0.20 × ADV20)`, where ADV20 is the 20-day average volume. It shows how long an exit would take at 20% participation. (ported)
 
@@ -18,7 +18,8 @@ Applies to the API in `backend/`. The formulas marked **(ported)** are copied fr
 - **Pro forma NAV series** = `cash + Σ qty × P_t`. It is used for the performance chart, period returns, drawdown and realized vol.
 - **Period return** = `NAV_t1 / NAV_t0 − 1`, where `t0` is the last close on or before the anchor: the prior day (1D), 7 days back (1W), the end of the prior month (MTD), quarter (QTD) or year (YTD), one year back (1Y), or the first cached day (since start).
 - **Drawdown** = `NAV_t / max_{s≤t} NAV_s − 1`. Max drawdown is the minimum; current drawdown is the last value.
-- **Realized vol (21/63/252d)** = `std(last n daily NAV returns) × √252`. **Rolling 63d vol** is the same over a moving window.
+- **Realized vol (21/63/252d)** = `std(last n daily NAV returns) × √252`. **Rolling 21d / 63d vol** is the same over a moving window.
+- **Single-name vol**: realized 21/63/252d on each holding's daily returns. **EWMA vol** = `√((λ^T s² + Σ_t (1−λ) λ^(T−1−t) r_t²) × 252)` over the last 252 days with λ = 0.94, which is zero-mean and seeded with the sample variance (the diagonal of the factor-model EWMA convention). It weights recent days more heavily.
 
 ## Risk model (252-day window)
 - **Historical covariance**: Ledoit-Wolf shrunk covariance of daily holding returns. (ported)
@@ -33,8 +34,10 @@ Applies to the API in `backend/`. The formulas marked **(ported)** are copied fr
 - **Parametric VaR** = `z_α × σ_p,daily` (default method). Multiply by NAV for dollars. (ported)
 - **Expected Shortfall 97.5%** = the mean loss of `r_p` at or beyond the 2.5% quantile. (ported)
 
-## P&L contribution (math only in Tier 1; endpoint in Tier 2)
+## P&L contribution
 - `PnL_i = qty_i × (P_i,t1 − P_i,t0)`, contribution = `PnL_i / NAV_t0`. `Σ PnL_i = NAV_t1 − NAV_t0`. (ported)
+- Windows: 1D, 1W, MTD, 1M, 3M, YTD, 1Y, since start. `t0` is chosen as for period returns. Groups are plain sums of position rows.
+- **Risk without reward flag** = `PCTR > 5%` and `P&L < 0` over the window (the threshold is `high_pctr_flag` in limits.yaml). (ported)
 
 ## Limits
 - Utilization = value / limit. The status is **breach** above 100%, **warning** at 80% or more, and **ok** otherwise. The checks, their scopes and the thresholds are the same as in the Streamlit app (`config/limits.yaml`). (ported)

@@ -162,3 +162,89 @@ class Limits(Envelope):
     breaches: int
     warnings_count: int
     checks: list[LimitRow]
+
+
+# ── Tier 2 ────────────────────────────────────────────────────────────────────
+class TopPosition(BaseModel):
+    ticker: str
+    name: str
+    sector: str
+    side: Literal["long", "short"]
+    weight: float
+    share_of_gross: float = Field(description="|w_i| / Σ|w|")
+
+
+class LiquidityRow(BaseModel):
+    ticker: str
+    shares: float
+    adv20: float | None = Field(description="20-day average daily volume (shares); null if missing")
+    days_to_liquidate: float | None
+    utilization: float | None = Field(description="days_to_liquidate / days_to_liquidate_max")
+    status: Status | None
+
+
+class Concentration(Envelope):
+    top_n: int
+    top: list[TopPosition]
+    top5_share: float
+    top10_share: float
+    hhi: float = Field(description="Σ h_i², h_i = |w_i| / Σ|w|")
+    effective_n: float = Field(description="1 / HHI")
+    positions: int
+    participation: float
+    days_to_liquidate_max: float
+    liquidity: list[LiquidityRow]
+
+
+class HoldingVol(BaseModel):
+    ticker: str
+    sector: str
+    vol_21d: float
+    vol_63d: float
+    vol_252d: float
+    vol_ewma: float
+
+
+class VolPoint(BaseModel):
+    date: date
+    vol_21d: float | None
+    vol_63d: float | None
+
+
+class Volatility(Envelope):
+    ewma_lambda: float
+    ex_ante_vol: float = Field(description="Annualized, default covariance method")
+    holdings: list[HoldingVol]
+    portfolio_rolling: list[VolPoint] = Field(description="Rolling vol of pro forma NAV returns, annualized")
+
+
+class PnlRow(BaseModel):
+    key: str
+    sector: str | None = None
+    weight: float
+    pnl_usd: float
+    pnl_pct_nav: float = Field(description="P&L / NAV at window start")
+    pctr: float = Field(description="Risk share under the requested method, for the side-by-side view")
+    risk_without_reward: bool = Field(description="PCTR above the high_pctr_flag threshold while P&L < 0")
+
+
+class PnlContributions(Envelope):
+    window: str
+    method: Literal["factor", "historical"]
+    group_by: Literal["position", "sector", "asset_class"]
+    start: date
+    end: date
+    nav_start: float
+    nav_end: float
+    total_pnl_usd: float = Field(description="Σ P&L_i = NAV_end − NAV_start")
+    total_pnl_pct_nav: float
+    high_pctr_flag: float
+    rows: list[PnlRow]
+
+
+class RefreshResult(BaseModel):
+    status: Literal["ok"]
+    as_of: date
+    last_refresh: str | None
+    tickers: int = Field(description="Tickers downloaded into the cache")
+    warnings: list[str] = Field(default_factory=list)
