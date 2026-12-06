@@ -1,0 +1,40 @@
+# Methodology
+
+Applies to the API in `backend/`. The formulas marked **(ported)** are copied from `fund_monitor_tab.py`, so the API and the Streamlit app give the same numbers for the same prices. All values are decimals (0.12 = 12%). Daily figures are annualized with √252.
+
+## Inputs
+- **Holdings**: the 25 signed target weights `w` in `data/seed/portfolio.csv`, on NAV = $500M. Shares are `qty = w × NAV / P_latest` and are held constant (**pro forma, current holdings**). Cash = `NAV − Σ qty × P_latest`, earns 0. (ported)
+- **Prices**: about 2 years of Yahoo daily data, read from `data/cache/prices.parquet`. All calculations use the adjusted close, as the Streamlit app does. Gaps are forward-filled up to 3 days, and tickers with more than 5% missing data are dropped with a warning. (ported)
+
+## Exposure and concentration
+- **Gross / net / long / short**: `Σ|w|`, `Σw`, `Σ max(w,0)`, `Σ min(w,0)`.
+- **Sector (or asset class) exposure**: the same sums within each group. (ported)
+- **Top-N share of gross**: `Σ` of the N largest `|w|` divided by `Σ|w|`. (top-10 ported)
+- **HHI / effective N**: `h_i = |w_i| / Σ|w|`, `HHI = Σ h_i²`, `N_eff = 1/HHI`. These measure how concentrated the book is.
+- **Days to liquidate**: `|qty| / (0.20 × ADV20)`, where ADV20 is the 20-day average volume. It shows how long an exit would take at 20% participation. (ported)
+
+## Returns and history
+- **Portfolio daily return `r_p`** = `R · w` (constant weights). It is used for historical VaR, ES and beta. (ported)
+- **Pro forma NAV series** = `cash + Σ qty × P_t`. It is used for the performance chart, period returns, drawdown and realized vol.
+- **Period return** = `NAV_t1 / NAV_t0 − 1`, where `t0` is the last close on or before the anchor: the prior day (1D), 7 days back (1W), the end of the prior month (MTD), quarter (QTD) or year (YTD), one year back (1Y), or the first cached day (since start).
+- **Drawdown** = `NAV_t / max_{s≤t} NAV_s − 1`. Max drawdown is the minimum; current drawdown is the last value.
+- **Realized vol (21/63/252d)** = `std(last n daily NAV returns) × √252`. **Rolling 63d vol** is the same over a moving window.
+
+## Risk model (252-day window)
+- **Historical covariance**: Ledoit-Wolf shrunk covariance of daily holding returns. (ported)
+- **Factor model**: OLS of each holding on 9 ETF-proxy factors (`config/factors.yaml`) gives `B` and residual variance `d`. The factor covariance `F` is EWMA with λ = 0.94, seeded with the sample covariance. `Σ = B F Bᵀ + diag(d)`. This is the default method. (ported)
+- **σ_p** = `√(wᵀΣw)`; **MCTR** = `(Σw)/σ_p`; **CTR** = `w × MCTR` (sums to σ_p); **PCTR** = `CTR/σ_p` (sums to 1, and a negative value marks a hedge). (ported)
+- **Factor exposures** `x = Bᵀw`. Factor share = `x_k (F x)_k / σ²`, specific share = `wᵀ diag(d) w / σ²`. The shares sum to 1. (ported)
+- **Tracking error vs SPY** = `√((w − w_b)ᵀ Σ (w − w_b))`, where `w_b` is 100% SPY. (ported)
+- **Beta to SPY** = `cov(r_p, r_SPY) / var(r_SPY)` over 252 days. (ported)
+
+## Tail risk (1-day)
+- **Historical VaR 95/99** = `−quantile(r_p over the last 500 days, 1 − α)`. (ported)
+- **Parametric VaR** = `z_α × σ_p,daily` (default method). Multiply by NAV for dollars. (ported)
+- **Expected Shortfall 97.5%** = the mean loss of `r_p` at or beyond the 2.5% quantile. (ported)
+
+## P&L contribution (math only in Tier 1; endpoint in Tier 2)
+- `PnL_i = qty_i × (P_i,t1 − P_i,t0)`, contribution = `PnL_i / NAV_t0`. `Σ PnL_i = NAV_t1 − NAV_t0`. (ported)
+
+## Limits
+- Utilization = value / limit. The status is **breach** above 100%, **warning** at 80% or more, and **ok** otherwise. The checks, their scopes and the thresholds are the same as in the Streamlit app (`config/limits.yaml`). (ported)
