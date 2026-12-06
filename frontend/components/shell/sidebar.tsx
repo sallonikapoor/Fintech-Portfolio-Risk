@@ -9,6 +9,7 @@ const NAV = [
   { href: "/", label: "Overview", icon: LayoutDashboard },
   { href: "/portfolio", label: "Portfolio", icon: Briefcase },
   { href: "/exposure", label: "Risk & Exposure", icon: PieChart },
+  { href: "/stress", label: "Stress Testing", icon: FlaskConical },
   { href: "/alerts", label: "Alerts", icon: Bell },
 ] as const;
 
@@ -38,17 +39,6 @@ export function Sidebar() {
             </Link>
           );
         })}
-        <span
-          aria-disabled
-          className="flex cursor-not-allowed items-center gap-2 rounded-md px-2 py-1.5 text-sm text-muted-foreground/60"
-          title="Stress testing: coming soon"
-        >
-          <FlaskConical className="size-4" aria-hidden />
-          <span className="whitespace-nowrap">Stress Testing</span>
-          <span className="ml-auto whitespace-nowrap rounded bg-muted px-1 py-0.5 text-[9px] uppercase tracking-wide">
-            Coming soon
-          </span>
-        </span>
       </nav>
       <p className="mt-auto px-2 text-[11px] leading-snug text-muted-foreground">
         Pro forma (current holdings). Bond exposure via ETF proxies. Factor model: ETF proxies.

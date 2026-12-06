@@ -275,6 +275,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stress/scenarios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Scenarios */
+        get: operations["scenarios_api_stress_scenarios_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stress/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run */
+        post: operations["run_api_stress_run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -370,6 +404,27 @@ export interface components {
             sigma_daily: number;
             /** Rows */
             rows: components["schemas"]["ContributionRow"][];
+        };
+        /** CustomScenarioIn */
+        CustomScenarioIn: {
+            /**
+             * Name
+             * @default Custom scenario
+             */
+            name: string;
+            /** Factor Shocks */
+            factor_shocks?: {
+                [key: string]: number;
+            };
+            /**
+             * Rates Bp
+             * @default 0
+             */
+            rates_bp: number;
+            /** Sector Shocks */
+            sector_shocks?: {
+                [key: string]: number;
+            };
         };
         /** ExposureRow */
         ExposureRow: {
@@ -897,6 +952,166 @@ export interface components {
             query: string;
             /** Results */
             results: components["schemas"]["SecurityRow"][];
+        };
+        /** StressGroupRow */
+        StressGroupRow: {
+            /** Key */
+            key: string;
+            /** Pnl Usd */
+            pnl_usd: number;
+            /** Pnl Pct Nav */
+            pnl_pct_nav: number;
+        };
+        /** StressPosition */
+        StressPosition: {
+            /** Ticker */
+            ticker: string;
+            /** Name */
+            name: string | null;
+            /** Sector */
+            sector: string;
+            /** Asset Class */
+            asset_class: string;
+            /** Market Value */
+            market_value: number;
+            /**
+             * Ret
+             * @description Shocked return of the position, decimal
+             */
+            ret: number;
+            /** Pnl Usd */
+            pnl_usd: number;
+            /** Pnl Pct Nav */
+            pnl_pct_nav: number;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "factor" | "sector" | "asset";
+            /** Proxied */
+            proxied: boolean;
+            /** Note */
+            note: string | null;
+        };
+        /** StressResult */
+        StressResult: {
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /**
+             * Warnings
+             * @description Data problems the UI must display.
+             */
+            warnings?: string[];
+            scenario: components["schemas"]["StressScenario"];
+            /** Nav */
+            nav: number;
+            /** Total Pnl Usd */
+            total_pnl_usd: number;
+            /** Total Pnl Pct Nav */
+            total_pnl_pct_nav: number;
+            /** Post Stress Nav */
+            post_stress_nav: number;
+            /** Long Pnl Usd */
+            long_pnl_usd: number;
+            /** Short Pnl Usd */
+            short_pnl_usd: number;
+            /** Proxied Count */
+            proxied_count: number;
+            /** Positions */
+            positions: components["schemas"]["StressPosition"][];
+            /** By Sector */
+            by_sector: components["schemas"]["StressGroupRow"][];
+            /** By Asset Class */
+            by_asset_class: components["schemas"]["StressGroupRow"][];
+            /** Top Contributors */
+            top_contributors: components["schemas"]["StressPosition"][];
+            /** Top Detractors */
+            top_detractors: components["schemas"]["StressPosition"][];
+            /** Post Stress Limits */
+            post_stress_limits: components["schemas"]["LimitRow"][];
+        };
+        /** StressRunIn */
+        StressRunIn: {
+            /** Scenario Id */
+            scenario_id?: string | null;
+            custom?: components["schemas"]["CustomScenarioIn"] | null;
+        };
+        /** StressScenario */
+        StressScenario: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "hypothetical" | "historical" | "custom";
+            /** Description */
+            description: string;
+            /**
+             * Factor Shocks
+             * @description Factor return shocks, decimals (-0.2 = -20%)
+             */
+            factor_shocks: {
+                [key: string]: number;
+            };
+            /**
+             * Rates Bp
+             * @description Parallel yield shock in basis points
+             */
+            rates_bp: number;
+            /**
+             * Sector Shocks
+             * @description Total return per shocked sector, decimals
+             */
+            sector_shocks: {
+                [key: string]: number;
+            };
+            /** Start */
+            start?: string | null;
+            /** End */
+            end?: string | null;
+        };
+        /** StressScenarios */
+        StressScenarios: {
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /**
+             * Warnings
+             * @description Data problems the UI must display.
+             */
+            warnings?: string[];
+            /** Scenarios */
+            scenarios: components["schemas"]["StressScenario"][];
+            /**
+             * Factors
+             * @description Factors that accept a return shock (Rates is in bp)
+             */
+            factors: string[];
+            /**
+             * Sectors
+             * @description Sectors that accept a sector shock
+             */
+            sectors: string[];
+            /**
+             * Bond Durations
+             * @description Durations used for the rates path, by ticker
+             */
+            bond_durations: {
+                [key: string]: number;
+            };
+            /**
+             * History Available
+             * @description Whether the full-history cache for replays exists
+             */
+            history_available: boolean;
         };
         /** Summary */
         Summary: {
@@ -1510,6 +1725,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SecuritySearch"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    scenarios_api_stress_scenarios_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StressScenarios"];
+                };
+            };
+        };
+    };
+    run_api_stress_run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StressRunIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StressResult"];
                 };
             };
             /** @description Validation Error */

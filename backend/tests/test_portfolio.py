@@ -278,3 +278,11 @@ def test_save_during_snapshot_build_is_not_cached_under_the_old_version(monkeypa
     assert len(an.get_snapshot().holdings) == 1  # new version -> rebuilt
     portfolio_store.reset()
     assert len(an.get_snapshot().holdings) == 25  # 'default' entry was never poisoned
+
+
+def test_editing_the_portfolio_changes_stress_results():
+    seed = client.post("/api/stress/run", json={"scenario_id": "equity_crash"}).json()["total_pnl_usd"]
+    assert put([{"ticker": "SPY", "side": "short", "weight": 0.5}]).status_code == 200
+    j = client.post("/api/stress/run", json={"scenario_id": "equity_crash"}).json()
+    assert j["total_pnl_usd"] != seed and j["total_pnl_usd"] > 0  # a pure SPY short gains in a crash
+    assert [p["ticker"] for p in j["positions"]] == ["SPY"]

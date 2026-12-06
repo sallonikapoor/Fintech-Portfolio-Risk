@@ -117,3 +117,14 @@ Format: date · decision · reason · alternative considered.
 - `backend/app/data/market_data.py` `download()`: new optional `start` argument (uses `start=` instead of `period=`). Existing callers are unchanged.
 - `backend/app/data/cli.py`: argparse with `--full-history`. With no flag the behaviour is unchanged.
 - `Makefile`: `data-history` target. `backend/tests/conftest.py` `make_prices`: optional `start` date.
+
+## 2026-12-05 (Phase 3 · B3 /stress page)
+
+- **A stress run is a TanStack *query* keyed by the request body**, not a mutation. Saving or resetting the portfolio calls `invalidateQueries()`, which refetches the shown result, so stress results follow portfolio edits without a re-click.
+- **Layout:** preset cards (Historical / Hypothetical, from `GET /api/stress/scenarios`, nothing hard-coded), then the custom builder, then the results. Historical cards say "run `make data-history`" when the history cache is missing, and running one shows the API's 503 message.
+- **Custom builder inputs are %** (factor and sector shocks) **and bp** (rates). The browser only divides by 100; the API validates. The UI copy states the sector rule: other sectors move only through the factor shocks set, and with none they are unchanged.
+- **Results:** headline cards (P&L, % NAV, post-stress NAV, long/short P&L), P&L by sector and top 5 detractors/contributors as diverging horizontal bars (red left, green right, so sign is carried by position too), post-stress limits (non-ok rows; the rest counted), a sortable positions table with a "proxied" badge and a tooltip carrying the API's note, and the warnings shown above the results.
+- **Compare view and Feature C (natural-language scenarios) were not built**, as instructed.
+
+### Edits to pre-existing files (B3)
+- `frontend/components/shell/sidebar.tsx`: the Stress Testing entry is now a live link (the disabled "Coming soon" item was removed). `frontend/lib/api/hooks.ts`: appended stress hooks. Generated API types regenerated.

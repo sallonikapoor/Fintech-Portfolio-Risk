@@ -117,3 +117,21 @@ export const useResetPortfolio = () => {
     onSuccess: () => qc.invalidateQueries(),
   });
 };
+
+// ── Phase 3 · stress testing ────────────────────────────────────────────────
+export type StressRunIn = Schemas["StressRunIn"];
+
+export const useStressScenarios = () =>
+  useQuery({
+    queryKey: ["stress-scenarios"],
+    queryFn: async () => unwrap(await api.GET("/api/stress/scenarios")),
+  });
+
+/** A stress run is a pure computation, so it is a query keyed by the request: portfolio edits refetch it. */
+export const useStressRun = (body: StressRunIn | null) =>
+  useQuery({
+    queryKey: ["stress-run", body],
+    queryFn: async () => unwrap(await api.POST("/api/stress/run", { body: body! })),
+    enabled: body !== null,
+    retry: false,
+  });
