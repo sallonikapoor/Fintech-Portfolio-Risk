@@ -32,3 +32,15 @@ Format: date · decision · reason · alternative considered.
 - **"Other" row and Σ PCTR on the Contributions tab are plain sums** of API rows (display aggregation only).
 - **The alerts bell links to the Overview limits panel** (`/#limits`), because `/alerts` is Tier 2.
 - **Playwright runs against the real local cache** (`make data` first). It starts the API and a production build of the web app.
+
+## 2026-12-05 (Tier 2)
+
+- **`download()` never overwrites the cache with an empty download.** Refresh also refuses a partial one (`require_all=True`), and the write is an atomic temp-file swap. · A Yahoo hiccup during `POST /api/data/refresh` must not take a working app down. `make data` still accepts a partial download, with a warning, so a first install can proceed.
+- **P&L windows are 1D, 1W, MTD, 1M, 3M, YTD, 1Y and since start.** · This is the union of the AGENTS.md presets and the Streamlit windows (1M/3M/YTD/1Y). YTD P&L matches Streamlit to the dollar ($31,701,137 on the 2026-12-04 cache).
+- **`/pnl/contributions` also returns each row's PCTR and the risk-without-reward flag** (Streamlit rule: PCTR > `high_pctr_flag` and P&L < 0). · The flag needs both numbers, and computing it in the browser would be risk logic in the frontend. The side-by-side chart uses this one response, so both panels share a row set and order.
+- **The Contributions table joins `/risk/contributions` (MCTR/CTR) and `/pnl/contributions` by row key** on the client. · This is a display join only, with the same method and grouping on both requests.
+- **EWMA single-name vol uses the same convention as the factor EWMA covariance** (zero-mean, seeded with the sample variance, λ from `factors.yaml`, 252-day window). A test checks it equals √diag of `ewma_cov`.
+- **Rolling 21d/63d portfolio vol comes from the pro forma NAV series**, consistent with the Overview's realized vol.
+- **Rolling vol uses categorical slots 1 and 2 (blue/orange).** Both pass the dataviz validator in light and dark mode.
+- **`/alerts` shows current alerts only**, with filters for active, breaches, warnings and all checks. History needs a DB (see BACKEND_GAPS).
+- **The Next.js dev indicator is hidden** (`devIndicators: false`). · It overlapped the sidebar footer.
