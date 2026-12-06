@@ -53,22 +53,22 @@ cd Fintech-Portfolio-Risk
 python -m venv venv
 source venv/bin/activate        # Windows: venv\Scripts\activate
 pip install -r requirements.txt
-pip install scikit-learn        # needed for the Risk Room
 streamlit run app.py
 ```
 
 The app opens at `http://localhost:8501`.
 
-### Adding the Risk Room
+### Using the Risk Room
 
-The Risk Room is in a separate file, `fund_monitor_tab.py`, and is not yet connected to `app.py`. To use it, paste its contents at the bottom of `app.py` and call `render_fund_monitor()` where you want the tab to appear. It uses `st`, `pd`, `np`, and `yf`, which `app.py` already imports.
+Click **RISK ROOM** in the sidebar to open the fund monitor. Click **ANALYZE** or **DISCOVER** to go back.
 
 ## Project structure
 
 | File | Purpose |
 |---|---|
-| `app.py` | Main Streamlit app: Portfolio Lab and Discovery Mode |
+| `app.py` | Main Streamlit app: Portfolio Lab, Discovery Mode, and the Risk Room button |
 | `fund_monitor_tab.py` | Risk Room for the fictional long/short fund |
+| `presentation/` | Final presentation slides |
 | `requirements.txt` | Python dependencies |
 | `config.toml`, `.streamlit/config.toml` | Streamlit settings and theme |
 | `logo.svg` | App logo |
@@ -89,7 +89,6 @@ All market data comes from Yahoo Finance through `yfinance`, using adjusted clos
 
 ## Next steps
 
-- Add the Risk Room as a tab in the main app
 - Add historical stress tests that replay real crises, such as 2008 and 2020
 - Use Ledoit-Wolf covariance in Portfolio Lab
 - Add confidence intervals to Discovery Mode results

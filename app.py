@@ -531,7 +531,7 @@ with st.sidebar:
     _cur_mode = st.session_state.app_mode_radio
     _analyze_active = _cur_mode == "analyze"
     st.markdown(f"""<style>
-[data-testid="stSidebar"] div[data-testid="stHorizontalBlock"]:nth-of-type(1) div[data-testid="stColumn"]:nth-child({'1' if _analyze_active else '2'}) button {{
+[data-testid="stSidebar"] div[data-testid="stHorizontalBlock"]:nth-of-type(1) div[data-testid="stColumn"]:nth-child({'1' if _analyze_active else ('2' if _cur_mode == 'discover' else '9')}) button {{
     background: #2d6a4f !important; color: #f7f5f0 !important;
     border-color: #1a5c3a !important;
     box-shadow: inset 0 3px 6px rgba(0,0,0,0.4) !important;
@@ -545,6 +545,8 @@ with st.sidebar:
     with col_m2:
         if st.button("DISCOVER", key="btn_mode_discover", use_container_width=True):
             st.session_state.app_mode_radio = "discover"
+    if st.button("RISK ROOM", key="btn_mode_riskroom", use_container_width=True):
+        st.session_state.app_mode_radio = "riskroom"
     _cur_mode = st.session_state.app_mode_radio
     st.markdown(f"""
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.4rem;margin-top:0.1rem;margin-bottom:0.4rem;">
@@ -1140,6 +1142,12 @@ if st.session_state.get("show_about", False):
         '</div>',
         unsafe_allow_html=True
     )
+
+# ── Risk Room mode ────────────────────────────────────────────────────────────
+if st.session_state.get("app_mode_radio") == "riskroom":
+    from fund_monitor_tab import render_fund_monitor
+    render_fund_monitor()
+    st.stop()
 
 # ── Mode badge + run button ───────────────────────────────────────────────────
 if "app_mode_radio" not in st.session_state:

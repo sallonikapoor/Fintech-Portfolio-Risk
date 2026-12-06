@@ -1,9 +1,11 @@
 # ══════════════════════════════════════════════════════════════════════════════
-# TAB 5 · Fund Risk Monitor
-# Paste this block at the very bottom of app.py (column 0, no indentation).
-# Relies on names app.py already has: st, pd, np, yf.
-# Needs: pip install scikit-learn   (add scikit-learn to requirements.txt)
+# Portfolio Risk Room
+# Imported by app.py and shown when the sidebar's RISK ROOM button is selected.
 # ══════════════════════════════════════════════════════════════════════════════
+import numpy as np
+import pandas as pd
+import streamlit as st
+import yfinance as yf
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 from scipy.stats import norm
@@ -418,9 +420,3 @@ def render_fund_monitor():
             st.write(("✅ " if ok else "❌ ") + name)
         if not all(inv.values()):
             st.error("An invariant failed. Do not trust the numbers above.")
-
-    
-
-
-with tab5:
-    render_fund_monitor()
