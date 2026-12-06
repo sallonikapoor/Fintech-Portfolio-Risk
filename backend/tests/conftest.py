@@ -28,6 +28,10 @@ def make_prices(tickers: list[str], days: int = 320, seed: int = 7) -> pd.DataFr
 @pytest.fixture(scope="session", autouse=True)
 def price_fixture(tmp_path_factory: pytest.TempPathFactory):
     path = tmp_path_factory.mktemp("cache") / "prices.parquet"
+    # Never read or write the developer's real working portfolio / extra securities / history cache.
+    settings.PORTFOLIO_STORE_PATH = path.parent / "portfolio.json"
+    settings.SECURITIES_EXTRA_PATH = path.parent / "securities_extra.json"
+    settings.HISTORY_PATH = path.parent / "prices_history.parquet"
     make_prices(an.required_tickers()).to_parquet(path, index=False)
     path.with_suffix(".meta.json").write_text(json.dumps({"last_refresh": "2026-01-01T00:00:00+00:00"}))
     settings.PRICES_PATH = path

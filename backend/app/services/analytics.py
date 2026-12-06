@@ -15,6 +15,7 @@ import pandas as pd
 import yaml
 
 from app import settings
+from app.data import portfolio_store
 from app.data.market_data import PriceData, load_prices
 from app.risk import contributions as rc
 from app.risk import covariance as cv
@@ -23,7 +24,7 @@ from app.risk import metrics as mt
 from app.risk.limits import LimitCheck, make_check
 
 Method = Literal["factor", "historical"]
-NON_GICS = ["Fixed Income", "Multi-Sector"]
+NON_GICS = ["Fixed Income", "Multi-Sector", "Commodities", "Unknown"]
 PERIODS = ["1D", "1W", "MTD", "QTD", "YTD", "1Y", "since_start"]
 STATUS_RANK = {"ok": 0, "warning": 1, "breach": 2}
 
@@ -49,11 +50,15 @@ def factor_tickers(factors_cfg: dict[str, Any]) -> list[str]:
     return out
 
 
+def current_fund() -> pd.DataFrame:
+    """The active portfolio: the saved working portfolio (shares) if any, else the seed (weights)."""
+    doc = portfolio_store.load_working()
+    return load_fund(settings.PORTFOLIO_PATH) if doc is None else portfolio_store.working_fund(doc)
+
+
 def required_tickers() -> list[str]:
-    fund = load_fund()
-    return sorted(
-        set(fund.index) | set(factor_tickers(load_yaml(settings.FACTORS_PATH))) | {settings.BENCHMARK}
-    )
+    tickers = set(load_fund().index) | set(current_fund().index)
+    return sorted(tickers | set(factor_tickers(load_yaml(settings.FACTORS_PATH))) | {settings.BENCHMARK})
 
 
 @dataclass
@@ -113,6 +118,10 @@ def build_snapshot(
     nav: float = settings.FUND_NAV,
 ) -> AnalyticsSnapshot:
     warnings: list[str] = []
+    if fund.empty:
+        raise DataUnavailable(
+            "The portfolio has no positions. Add one on the Portfolio page or reset to default."
+        )
     tick = list(fund.index)
     f_tick = factor_tickers(factors_cfg)
     needed = sorted(set(tick) | set(f_tick))
@@ -135,9 +144,13 @@ def build_snapshot(
             "factor model is off; using Ledoit-Wolf covariance only."
         )
 
-    w = fund["weight"].astype(float)
-    wv = w.to_numpy()
     p1 = px.iloc[-1][tick]
+    if "shares" in fund.columns:  # edited portfolio: shares are the source of truth
+        sign = np.where(fund["side"] == "short", -1.0, 1.0)
+        w = pd.Series(sign * fund["shares"].astype(float).to_numpy() * p1.to_numpy() / nav, index=tick)
+    else:
+        w = fund["weight"].astype(float)
+    wv = w.to_numpy()
     qty = w * nav / p1  # shares, held constant
     cash = nav - float((qty * p1).sum())
 
@@ -252,6 +265,7 @@ def build_snapshot(
                 pos_status[t] = c.status
 
     holdings = fund.copy()
+    holdings["weight"] = w
     holdings["side"] = np.where(w >= 0, "long", "short")
     holdings["shares"] = qty.abs()
     holdings["price"] = p1
@@ -362,12 +376,12 @@ def get_snapshot() -> AnalyticsSnapshot:
     path = settings.PRICES_PATH
     if not path.exists():
         raise DataUnavailable(f"Price cache not found at {path}. Run `make data` or POST /api/data/refresh.")
-    key = f"{path}:{path.stat().st_mtime_ns}"
+    key = f"{path}:{path.stat().st_mtime_ns}:{portfolio_store.holdings_version()}"
     with _lock:
         if _cache.get("key") != key:
             snap = build_snapshot(
                 load_prices(path),
-                load_fund(settings.PORTFOLIO_PATH),
+                current_fund(),
                 load_yaml(settings.LIMITS_PATH),
                 load_yaml(settings.FACTORS_PATH),
             )

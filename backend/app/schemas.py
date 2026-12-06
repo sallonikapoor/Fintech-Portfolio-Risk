@@ -19,6 +19,8 @@ class Health(BaseModel):
     as_of: date | None
     last_refresh: str | None
     detail: str | None = None
+    holdings_version: str | None = None
+    custom_portfolio: bool = False
 
 
 class VarBlock(BaseModel):
@@ -248,3 +250,65 @@ class RefreshResult(BaseModel):
     last_refresh: str | None
     tickers: int = Field(description="Tickers downloaded into the cache")
     warnings: list[str] = Field(default_factory=list)
+
+
+# ── Phase 3: editable portfolio ───────────────────────────────────────────────
+class PositionIn(BaseModel):
+    ticker: str = Field(min_length=1, max_length=12)
+    side: Literal["long", "short"]
+    shares: float | None = Field(None, description="Number of shares (positive). Give this or weight.")
+    weight: float | None = Field(
+        None, description="|Weight| as a decimal of NAV (0.05 = 5%). Give this or shares."
+    )
+
+
+class PortfolioIn(BaseModel):
+    positions: list[PositionIn]
+
+
+class PreviewRow(BaseModel):
+    ticker: str
+    side: Literal["long", "short"]
+    shares: float | None = Field(description="Null when sized by weight and the ticker isn't cached yet")
+    weight: float | None = Field(description="Signed weight; null when sized in shares and not cached yet")
+    price: float | None = Field(description="Latest cached close; null if not cached yet")
+    market_value: float | None
+    name: str | None
+    sector: str | None
+    asset_class: str | None
+    in_cache: bool
+
+
+class PortfolioPreview(BaseModel):
+    positions: list[PreviewRow]
+    gross_exposure: float = Field(description="Σ|w| over positions with a known price")
+    net_exposure: float
+    long_exposure: float
+    short_exposure: float
+    count: int
+    new_tickers: list[str] = Field(description="Tickers that will be downloaded on save")
+    warnings: list[str] = Field(default_factory=list)
+
+
+class PortfolioSaved(PortfolioPreview):
+    holdings_version: str
+    custom_portfolio: bool
+
+
+class PortfolioState(BaseModel):
+    holdings_version: str
+    custom_portfolio: bool
+
+
+class SecurityRow(BaseModel):
+    ticker: str
+    name: str
+    sector: str
+    asset_class: str
+    in_cache: bool
+    in_portfolio: bool
+
+
+class SecuritySearch(BaseModel):
+    query: str
+    results: list[SecurityRow]

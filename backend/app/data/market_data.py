@@ -77,3 +77,70 @@ def load_prices(path: Path) -> PriceData:
     meta = _meta_path(path)
     last = json.loads(meta.read_text()).get("last_refresh") if meta.exists() else None
     return PriceData(wide["adj_close"], wide["close"], wide["volume"], last)
+
+
+# ── on-demand single-ticker add (the one network call allowed in a request handler) ──
+YF_SECTOR_TO_GICS = {
+    "Technology": "Information Technology",
+    "Financial Services": "Financials",
+    "Healthcare": "Health Care",
+    "Consumer Cyclical": "Consumer Discretionary",
+    "Consumer Defensive": "Consumer Staples",
+    "Communication Services": "Communication Services",
+    "Industrials": "Industrials",
+    "Energy": "Energy",
+    "Utilities": "Utilities",
+    "Real Estate": "Real Estate",
+    "Basic Materials": "Materials",
+}
+
+
+def fetch_ticker(ticker: str, years: int) -> pd.DataFrame:
+    """Download one ticker's history in the cache's long format. Raises DownloadFailed if empty."""
+    import yfinance as yf
+
+    raw = yf.download([ticker], period=f"{years}y", auto_adjust=False, progress=False, group_by="column")
+    if raw is None or raw.empty:
+        raise DownloadFailed(f"No price history found for {ticker}.")
+    cols = {"Close": "close", "Adj Close": "adj_close", "Volume": "volume"}
+    out = pd.DataFrame(
+        {c: (raw[f][ticker] if isinstance(raw[f], pd.DataFrame) else raw[f]) for f, c in cols.items()}
+    )
+    out = out.dropna(subset=["adj_close"]).reset_index().rename(columns={"Date": "date"})
+    if out.empty:
+        raise DownloadFailed(f"No price history found for {ticker}.")
+    out.insert(1, "ticker", ticker)
+    return out[["date", "ticker", "close", "adj_close", "volume"]]
+
+
+def fetch_metadata(ticker: str) -> dict | None:
+    """Name / sector / asset class from yfinance. None if unavailable (caller warns; nothing is invented)."""
+    import yfinance as yf
+
+    try:
+        info = yf.Ticker(ticker).info or {}
+    except Exception:  # noqa: BLE001 - yfinance raises many types; missing metadata is reported by the caller
+        return None
+    qt = str(info.get("quoteType", "")).upper()
+    name = info.get("longName") or info.get("shortName")
+    if not name and not qt:
+        return None
+    if qt == "ETF":
+        cat = str(info.get("category") or "")
+        is_bond = any(k in cat for k in ("Bond", "Treasury", "Government", "Credit"))
+        sector = "Fixed Income" if is_bond else "Multi-Sector"
+        asset_class = "bond ETF proxy" if is_bond else "equity ETF"
+    else:
+        sector = YF_SECTOR_TO_GICS.get(str(info.get("sector") or ""), "Unknown")
+        asset_class = "equity" if qt == "EQUITY" else "Unknown"
+    return {"name": name or ticker, "sector": sector, "asset_class": asset_class, "duration": None}
+
+
+def append_to_cache(path: Path, new: pd.DataFrame) -> None:
+    """Add one ticker's rows to the long-format cache (atomic swap). Existing rows for it are replaced."""
+    long = pd.read_parquet(path)
+    tickers = set(new["ticker"])
+    long = pd.concat([long[~long["ticker"].isin(tickers)], new], ignore_index=True)
+    tmp = path.with_suffix(".tmp.parquet")
+    long.to_parquet(tmp, index=False)
+    tmp.replace(path)

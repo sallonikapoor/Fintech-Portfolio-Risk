@@ -2,6 +2,12 @@
 
 Format: date · decision · reason · alternative considered.
 
+> **Phase 3 plan notes (`AGENTS_PHASE3_PORTFOLIO_AND_STRESS.md`), 2026-12-05.** These findings from the quick audit changed the plan:
+> 1. The seed portfolio is **weights only** (no shares, cost basis or entry dates). So "Reset to default" means *delete the saved working portfolio and go back to the seed weights exactly*, not re-deriving shares, which would drift as prices move.
+> 2. There is no security master with durations. `data/seed/securities.csv` is added: the 25 seed names plus the factor ETFs, with durations TLT 17, IEF 7.5, LQD 8.5, HYG 3.5.
+> 3. The price cache holds only 2 years. Historical replay (2008/2020/2022) therefore needs the separate `prices_history.parquet` download (B2). Until it is run, every replay position is proxied or the replay errors explicitly.
+> 4. There is no database. Following the lean rules, the working portfolio is a JSON file (`data/portfolio.json`, gitignored), not SQLite.
+
 ## 2026-12-05 (phase 2, lean API + frontend, per `AGENTS_PHASE2_LEAN.md`)
 
 - **The risk math is copied into `backend/app/risk/`, not imported from `fund_monitor_tab.py`.** · That file runs Streamlit code on import (the `with tab5:` block), and the phase rules forbid refactoring it. · Alternative: import with a stubbed `streamlit`. Rejected as fragile. Consequence: the formulas now exist in two places, and a change to one must be mirrored in the other. A cross-check script (it runs the unmodified Streamlit file against the API cache) showed a 0.0 difference on PCTR, MCTR and factor betas, and identical KPIs and limit checks.
@@ -44,3 +50,25 @@ Format: date · decision · reason · alternative considered.
 - **Rolling vol uses categorical slots 1 and 2 (blue/orange).** Both pass the dataviz validator in light and dark mode.
 - **`/alerts` shows current alerts only**, with filters for active, breaches, warnings and all checks. History needs a DB (see BACKEND_GAPS).
 - **The Next.js dev indicator is hidden** (`devIndicators: false`). · It overlapped the sidebar footer.
+
+## 2026-12-05 (Phase 3 · A1 editable portfolio backend)
+
+- **Storage: one working portfolio in `data/portfolio.json`** ({schema, nav, saved_at, positions[ticker, side, shares, name, sector, asset_class]}), written atomically. If the file is missing, the seed is used. Reset deletes the file. `custom_portfolio` = the file exists. `holdings_version` = `"default"` or the first 12 hex characters of the file's sha256. · Simplest store with no database. · Alternative: SQLite (AGENTS.md); the lean phase dropped the database.
+- **Shares are the source of truth once saved. Weights entered in the UI are converted at the latest cached close, unrounded** (`shares = |w| × NAV / price`). · Rounding to whole shares would make a saved 10% weight read 9.9998%. · Alternative: whole shares. Can be added later.
+- **NAV stays $500M on save**, and cash = NAV − Σ signed MV (the same rule as the seed). · Per the phase doc.
+- **A ticker may appear only once (long or short, not both).** · A both-sides position nets to one exposure and would confuse the per-position risk rows.
+- **An empty portfolio returns 422 on save.** Analytics on an empty fund raise an explicit `DataUnavailable`, so the API returns 503 and never zeros. · No silent fallbacks.
+- **Gross above the limit is a warning, not a block.** Every save also returns the snapshot's own warnings.
+- **`POST /api/portfolio/preview`** (an addition): it validates and totals a draft at cached prices without saving, and powers the UI's live totals so no exposure math runs in the frontend. · Required by the "no risk math in the frontend" rule.
+- **New tickers (the logged network exception):** `PUT /api/portfolio/holdings` downloads history for tickers not in the cache. It trims them to the cache window and requires prices on ≥95% of cached days, because the snapshot drops tickers with more missing data. It then appends them to `prices.parquet` atomically. Metadata comes from `yfinance.Ticker.info`; if that's unavailable, sector and asset class become "Unknown" and a warning is shown. If the download fails or coverage is too short, the save returns 422 and nothing is written. · Alternative: require `make data` first. That was rejected as too clunky for the add flow.
+- **The security master = `data/seed/securities.csv` + `data/cache/securities_extra.json`** (tickers added from the UI, gitignored with the cache). Search is offline over this master, matching a ticker prefix or a name substring.
+- **The save test-builds the full snapshot before writing**, so a saved portfolio can never break the dashboard.
+- **Analytics cache key now includes `holdings_version`.** `clear_cache()` also runs on save and reset.
+
+### Edits to pre-existing files (A1)
+- `backend/app/settings.py`: appended path settings (scenarios, securities, store, extra master, history parquet, `HISTORY_START`).
+- `backend/app/services/analytics.py`: `current_fund()` (working portfolio or seed), `required_tickers()` includes the working portfolio, an explicit error on an empty fund, a shares→weights branch when the fund has `shares`, "Unknown" added to the non-GICS groups, and the cache key gains `holdings_version`. Seed behaviour is unchanged (all earlier tests pass unmodified).
+- `backend/app/data/market_data.py`: appended `fetch_ticker`, `fetch_metadata`, `append_to_cache` (no change to existing functions).
+- `backend/app/schemas.py`: appended Phase 3 models. `Health` gained optional `holdings_version` and `custom_portfolio`, an additive field change.
+- `backend/app/api/routes.py`: `/health` fills those two fields. `backend/app/main.py`: registers `portfolio_routes`.
+- `backend/tests/conftest.py`: points the store, extra-master and history paths at the session tmp dir.

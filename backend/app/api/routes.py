@@ -7,6 +7,7 @@ import pandas as pd
 from fastapi import APIRouter, HTTPException, Query
 
 from app import schemas, settings
+from app.data import portfolio_store
 from app.risk import metrics as mt
 from app.services import analytics as an
 
@@ -31,14 +32,18 @@ def _opt(x: float) -> float | None:
 
 @router.get("/health", response_model=schemas.Health)
 def health() -> schemas.Health:
+    pf = {
+        "holdings_version": portfolio_store.holdings_version(),
+        "custom_portfolio": portfolio_store.is_custom(),
+    }
     try:
         s = an.get_snapshot()
     except an.DataUnavailable as e:
         return schemas.Health(
-            status="no_data", fund_name=settings.FUND_NAME, as_of=None, last_refresh=None, detail=str(e)
+            status="no_data", fund_name=settings.FUND_NAME, as_of=None, last_refresh=None, detail=str(e), **pf
         )
     return schemas.Health(
-        status="ok", fund_name=settings.FUND_NAME, as_of=s.as_of, last_refresh=s.last_refresh
+        status="ok", fund_name=settings.FUND_NAME, as_of=s.as_of, last_refresh=s.last_refresh, **pf
     )
 
 

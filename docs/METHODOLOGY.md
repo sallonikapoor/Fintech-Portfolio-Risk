@@ -41,3 +41,9 @@ Applies to the API in `backend/`. The formulas marked **(ported)** are copied fr
 
 ## Limits
 - Utilization = value / limit. The status is **breach** above 100%, **warning** at 80% or more, and **ok** otherwise. The checks, their scopes and the thresholds are the same as in the Streamlit app (`config/limits.yaml`). (ported)
+
+## Editable portfolio (sizing)
+
+- **Weight → shares:** `shares = |w| × NAV / P_latest` (adjusted close at the latest cached date, unrounded). Shares are stored. *The position is sized so it is worth that share of NAV today.*
+- **Shares → weight:** `w = sign × shares × P_latest / NAV`, where sign = +1 long, −1 short. NAV is fixed at $500M; cash = NAV − Σ w·NAV.
+- **Preview totals:** gross = Σ|w|, net = Σw, long = Σ w⁺, short = Σ w⁻ (the same definitions as the summary).
