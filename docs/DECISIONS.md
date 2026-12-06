@@ -19,3 +19,16 @@ Format: date · decision · reason · alternative considered.
 
 ### Edits to pre-existing files
 - `requirements.txt`: appended `scikit-learn>=1.3.0` (one line). · `fund_monitor_tab.py` imports sklearn but the dependency was missing, so a fresh install of the Streamlit app failed.
+
+## 2026-12-05 (Tier 1 frontend)
+
+- **Stack is Next.js 16.5 (App Router, Cache Components on by default), React 19, Tailwind 4, shadcn/ui ("base-nova" style on Base UI, not Radix), TanStack Query 5, TanStack Table 9, Recharts 3.** · These are the current versions from `create-next-app` and `shadcn init`. · Alternative: pin older versions to match AGENTS.md wording ("Radix"). Not worth it.
+- **All data is fetched client-side with `useQuery`.** Pages are static shells. · This is the simplest option with Cache Components, and the API is local. No `useSearchParams` and no time reads during render.
+- **The TanStack Table 9 instance does sorting only.** The sector/side/asset-class filters narrow the rows before they reach the table. · This is less API surface on a brand-new major version.
+- **Custom `Segmented` control instead of the shadcn ToggleGroup.** · The Base UI ToggleGroup is array-valued, and a radiogroup of buttons is simpler.
+- **Fonts are system-ui** (the Geist `next/font/google` import was removed). · No network at build time, and it follows the dataviz guidance.
+- **Chart palette:** portfolio blue `#257de0`, dashed slate SPY, and green `#008a17` / red `#ec4647` for long/short and +/−. The validator flagged green/red as a weak colour-blind pair in dark mode (ΔE 4.7). They are mandated by AGENTS.md §8.4, so every green/red use also encodes sign by position (left/right of zero), a legend, and tooltips. SPY vs portfolio is below the normal-vision floor (13.6), so SPY is also dashed.
+- **Sector limit status in the exposure table comes from `/api/limits`**, not from comparing numbers in the browser. · No risk math in the frontend.
+- **"Other" row and Σ PCTR on the Contributions tab are plain sums** of API rows (display aggregation only).
+- **The alerts bell links to the Overview limits panel** (`/#limits`), because `/alerts` is Tier 2.
+- **Playwright runs against the real local cache** (`make data` first). It starts the API and a production build of the web app.

@@ -145,3 +145,9 @@ Pre-existing issues (recorded only; left alone per the prime directive):
 1. **Build the API layer first.** This would be a new FastAPI service that reuses the pure helpers in `fund_monitor_tab.py` lines 104–170. It is effectively `AGENTS.md` milestones M1–M3, and it needs an explicit decision to override `AGENTS_FRONTEND_PHASE.md` §0/§4.
 2. **Stay on Streamlit.** Improve the existing app's UI instead of adding Next.js.
 3. **Build the Next.js shell only,** with every panel in a "Not available from API" state, as a placeholder until an API exists. This has low value.
+
+---
+
+## Update (2026-12-05, after Phase 2 Tier 1)
+
+The team chose Option 1. The repo now also contains `backend/` (FastAPI, uv), `frontend/` (Next.js, pnpm), `Makefile`, `config/`, `data/seed/`, and `docs/{METHODOLOGY,DECISIONS,BACKEND_GAPS}.md`. The Streamlit app is unchanged apart from one appended `requirements.txt` line (`scikit-learn`). The audit above describes the repo as it was before that work.
