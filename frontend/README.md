@@ -20,4 +20,4 @@ Open http://localhost:3000. Set `NEXT_PUBLIC_API_URL` if the API isn't on `http:
 - `pnpm test` runs Vitest (format + adapters). `pnpm e2e` runs Playwright smoke tests against a local API plus a production build.
 - `pnpm lint`, `pnpm typecheck`, `pnpm build`.
 
-Pages: `/` (Overview) and `/exposure` (Sector exposure, Contributions, Factors). See `../docs/BACKEND_GAPS.md` for what is still missing.
+Pages: `/` (Overview), `/exposure` (Sector exposure, Concentration, Volatility, Contributions with P&L vs risk, Factors) and `/alerts` (current alerts). The top-bar **Refresh** button calls `POST /api/data/refresh` (network) and refetches everything. See `../docs/BACKEND_GAPS.md` for what is still missing.
