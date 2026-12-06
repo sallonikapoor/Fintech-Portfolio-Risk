@@ -26,8 +26,8 @@ export function BreachBanner() {
           .join(" · ")}
         {breaches.length > 4 ? " …" : ""}
       </span>
-      <Link href="/#limits" className="ml-auto shrink-0 underline underline-offset-2">
-        View limits
+      <Link href="/alerts" className="ml-auto shrink-0 underline underline-offset-2">
+        View alerts
       </Link>
     </div>
   );

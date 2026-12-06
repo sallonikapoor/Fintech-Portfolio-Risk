@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { Bell, Moon, Sun } from "lucide-react";
+import { Bell, Moon, RefreshCw, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
-import { useHealth, useLimits, useSummary } from "@/lib/api/hooks";
+import { useHealth, useLimits, useRefresh, useSummary } from "@/lib/api/hooks";
 import { date, money } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 
@@ -12,6 +12,7 @@ export function TopBar() {
   const summary = useSummary();
   const limits = useLimits("active");
   const { resolvedTheme, setTheme } = useTheme();
+  const refresh = useRefresh();
   const alertCount = limits.data ? limits.data.breaches + limits.data.warnings_count : null;
 
   return (
@@ -31,14 +32,32 @@ export function TopBar() {
           <div className="text-[11px] uppercase tracking-wide text-muted-foreground">NAV</div>
           <div className="text-sm font-semibold tabular-nums">{summary.data ? money(summary.data.nav) : "—"}</div>
         </div>
-        <div className="text-right">
-          <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Data refreshed</div>
-          <div className="text-xs tabular-nums">
-            {health.data?.last_refresh?.replace("T", " ").slice(0, 16) ?? "—"} UTC
+        <div className="flex items-center gap-2">
+          <div className="text-right">
+            <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Data refreshed</div>
+            <div className="text-xs tabular-nums" data-testid="last-refresh">
+              {health.data?.last_refresh ? `${health.data.last_refresh.replace("T", " ").slice(0, 16)} UTC` : "—"}
+            </div>
+            {refresh.isError && (
+              <div className="max-w-56 truncate text-[11px] text-[#dc3c3d]" title={refresh.error.message} role="alert">
+                Refresh failed: {refresh.error.message}
+              </div>
+            )}
           </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => refresh.mutate()}
+            disabled={refresh.isPending}
+            aria-label="Refresh market data"
+            title="Re-download prices from Yahoo Finance and recompute all analytics"
+          >
+            <RefreshCw className={`size-3.5 ${refresh.isPending ? "animate-spin" : ""}`} aria-hidden />
+            {refresh.isPending ? "Refreshing…" : "Refresh"}
+          </Button>
         </div>
         <Link
-          href="/#limits"
+          href="/alerts"
           className="relative rounded-md p-2 hover:bg-muted"
           aria-label={alertCount === null ? "Alerts" : `${alertCount} active alerts`}
           title={limits.data ? `${limits.data.breaches} breaches, ${limits.data.warnings_count} warnings` : "Alerts"}
