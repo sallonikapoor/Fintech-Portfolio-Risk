@@ -1,0 +1,26 @@
+ticker,name,sector,asset_class,weight
+AAPL,Apple Inc.,Information Technology,equity,0.12
+MSFT,Microsoft Corp.,Information Technology,equity,0.09
+NVDA,NVIDIA Corp.,Information Technology,equity,0.08
+GOOGL,Alphabet Inc. Class A,Communication Services,equity,0.07
+AMZN,Amazon.com Inc.,Consumer Discretionary,equity,0.07
+HD,Home Depot Inc.,Consumer Discretionary,equity,0.04
+JPM,JPMorgan Chase & Co.,Financials,equity,0.07
+V,Visa Inc.,Financials,equity,0.05
+UNH,UnitedHealth Group Inc.,Health Care,equity,0.06
+LLY,Eli Lilly and Co.,Health Care,equity,0.05
+XOM,Exxon Mobil Corp.,Energy,equity,0.06
+CAT,Caterpillar Inc.,Industrials,equity,0.05
+PG,Procter & Gamble Co.,Consumer Staples,equity,0.05
+COST,Costco Wholesale Corp.,Consumer Staples,equity,0.04
+LIN,Linde plc,Materials,equity,0.04
+NEE,NextEra Energy Inc.,Utilities,equity,0.04
+TLT,iShares 20+ Year Treasury Bond ETF,Fixed Income,bond ETF proxy,0.08
+LQD,iShares iBoxx $ Investment Grade Corporate Bond ETF,Fixed Income,bond ETF proxy,0.04
+INTC,Intel Corp.,Information Technology,equity,-0.06
+PYPL,PayPal Holdings Inc.,Financials,equity,-0.05
+NKE,Nike Inc.,Consumer Discretionary,equity,-0.05
+BA,Boeing Co.,Industrials,equity,-0.05
+PFE,Pfizer Inc.,Health Care,equity,-0.05
+VZ,Verizon Communications Inc.,Communication Services,equity,-0.05
+SPY,SPDR S&P 500 ETF Trust,Multi-Sector,equity ETF,-0.25
