@@ -72,3 +72,21 @@ Format: date · decision · reason · alternative considered.
 - `backend/app/schemas.py`: appended Phase 3 models. `Health` gained optional `holdings_version` and `custom_portfolio`, an additive field change.
 - `backend/app/api/routes.py`: `/health` fills those two fields. `backend/app/main.py`: registers `portfolio_routes`.
 - `backend/tests/conftest.py`: points the store, extra-master and history paths at the session tmp dir.
+
+## 2026-12-05 (Phase 3 · A2 Portfolio page)
+
+- **`/portfolio` edits a local draft and saves the full list with one `PUT`.** The live totals, per-row price/MV/weight and unit conversions come from `POST /api/portfolio/preview`, debounced 300 ms. The browser does no pricing or exposure math; it only converts the % input to a decimal. · Rule: no risk math in the frontend.
+- **Untouched rows keep full precision.** A row loaded from the server keeps its exact value until its size box is edited, so saving without edits round-trips exactly. The default book loads as % NAV (the seed's exact weights); a saved custom book loads as shares (its source of truth).
+- **The unit toggle (% NAV ↔ shares) converts using the preview's backend numbers for that ticker.** It is disabled for an uncached ticker, which has no price until it is saved. · Alternative: convert in the browser. Rejected because that needs prices in the UI.
+- **Ticker autocomplete is a native `<datalist>` fed by `/api/securities/search`.** Free text is still allowed, and unknown tickers show "history downloaded on save". · Simplest accessible combobox with no new dependency.
+- **Reset uses a Base UI `AlertDialog`** directly (no new shadcn component was generated).
+- **The "Custom portfolio" badge means a saved working portfolio exists**, even if it happens to equal the seed. · Comparing content against the seed would need a tolerance on weight↔shares round-trips. Reset is the way back.
+- **Saving or resetting invalidates every TanStack Query** (`invalidateQueries()` with no key), so all pages refetch.
+- **Fixed a snapshot cache race:** the cache key's holdings version and the holdings it was built from were read separately. A `PUT` landing between the two reads could cache a custom book under the `default` key, which then survived a reset. Both now come from one read of `portfolio.json` (`load_working_versioned`), and a regression test covers it. Playwright surfaced it (see next item).
+- **Playwright runs with `workers: 1`.** The portfolio spec edits server-side state, which would race the read-only smoke specs if files ran in parallel. Before and after the test it resets to the default.
+
+### Edits to pre-existing files (A2)
+- `frontend/components/shell/sidebar.tsx`: added the Portfolio nav entry. `frontend/components/shell/top-bar.tsx`: added the "Custom portfolio" badge.
+- `frontend/lib/api/hooks.ts`: appended preview/search/save/reset hooks. `frontend/lib/api/schema.d.ts` and `openapi.json` were regenerated with `make types`.
+- `frontend/playwright.config.ts`: `workers: 1`.
+- `backend/app/services/analytics.py` `get_snapshot`: the race fix above. `backend/app/data/portfolio_store.py`: `load_working_versioned`.

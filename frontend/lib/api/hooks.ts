@@ -2,7 +2,7 @@
 
 // One TanStack Query hook per endpoint, typed from the generated schema.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, unwrap } from "./client";
+import { api, unwrap, type Schemas } from "./client";
 
 export type PerfRange = "1M" | "3M" | "YTD" | "1Y" | "ALL";
 export type Method = "factor" | "historical";
@@ -75,6 +75,45 @@ export const useRefresh = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async () => unwrap(await api.POST("/api/data/refresh")),
+    onSuccess: () => qc.invalidateQueries(),
+  });
+};
+
+// ── Phase 3 · editable portfolio ────────────────────────────────────────────
+export type PositionIn = Schemas["PositionIn"];
+
+/** Backend-computed totals for a draft (POST /portfolio/preview). Saves nothing; no math in the browser. */
+export const usePortfolioPreview = (positions: PositionIn[], enabled: boolean) =>
+  useQuery({
+    queryKey: ["portfolio-preview", positions],
+    queryFn: async () => unwrap(await api.POST("/api/portfolio/preview", { body: { positions } })),
+    enabled,
+    retry: false,
+    placeholderData: (prev) => prev,
+  });
+
+export const useSecuritySearch = (q: string, enabled: boolean) =>
+  useQuery({
+    queryKey: ["securities", q],
+    queryFn: async () => unwrap(await api.GET("/api/securities/search", { params: { query: { q, limit: 12 } } })),
+    enabled,
+    staleTime: 60_000,
+  });
+
+/** PUT the full list, then refetch every query so all pages show the new portfolio. */
+export const useSaveHoldings = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (positions: PositionIn[]) =>
+      unwrap(await api.PUT("/api/portfolio/holdings", { body: { positions } })),
+    onSuccess: () => qc.invalidateQueries(),
+  });
+};
+
+export const useResetPortfolio = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async () => unwrap(await api.POST("/api/portfolio/reset")),
     onSuccess: () => qc.invalidateQueries(),
   });
 };

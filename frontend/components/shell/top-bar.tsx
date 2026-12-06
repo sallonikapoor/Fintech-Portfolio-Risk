@@ -18,7 +18,19 @@ export function TopBar() {
   return (
     <header className="sticky top-0 z-20 flex h-14 items-center gap-6 border-b bg-background/95 px-6 backdrop-blur">
       <div className="min-w-0">
-        <div className="truncate text-sm font-semibold">{health.data?.fund_name ?? "Portfolio Risk Room"}</div>
+        <div className="flex items-center gap-2">
+          <div className="truncate text-sm font-semibold">{health.data?.fund_name ?? "Portfolio Risk Room"}</div>
+          {health.data?.custom_portfolio && (
+            <Link
+              href="/portfolio"
+              data-testid="custom-portfolio-badge"
+              title={`Holdings differ from the default seed (version ${health.data.holdings_version})`}
+              className="shrink-0 rounded border border-[#257de0]/40 bg-[#257de0]/10 px-1.5 py-0.5 text-[11px] font-medium text-[#1d6fc9] hover:bg-[#257de0]/20 dark:text-[#6aa9f0]"
+            >
+              Custom portfolio
+            </Link>
+          )}
+        </div>
         <div className="text-xs text-muted-foreground">
           {health.isError
             ? "API unreachable"

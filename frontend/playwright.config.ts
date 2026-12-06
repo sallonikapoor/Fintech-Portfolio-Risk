@@ -5,6 +5,8 @@ export default defineConfig({
   testDir: "./e2e",
   timeout: 30_000,
   retries: 0,
+  // One worker: the portfolio spec edits the shared server-side portfolio, so specs must not overlap.
+  workers: 1,
   use: { ...devices["Desktop Chrome"], baseURL: "http://localhost:3000", viewport: { width: 1440, height: 900 } },
   webServer: [
     {

@@ -56,6 +56,16 @@ def holdings_version() -> str:
     return hashlib.sha256(p.read_bytes()).hexdigest()[:12]
 
 
+def load_working_versioned() -> tuple[str, dict[str, Any] | None]:
+    """(version, document) from ONE read of the file, so a cache key can never describe other content."""
+    p = settings.PORTFOLIO_STORE_PATH
+    try:
+        raw = p.read_bytes()
+    except FileNotFoundError:
+        return DEFAULT_VERSION, None
+    return hashlib.sha256(raw).hexdigest()[:12], json.loads(raw)
+
+
 def save_working(positions: list[dict[str, Any]], nav: float) -> str:
     """Persist positions [{ticker, side, shares, name, sector, asset_class}]. Returns the new version."""
     doc = {

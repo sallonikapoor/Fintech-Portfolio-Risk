@@ -47,7 +47,11 @@ export interface paths {
         };
         /** Holdings */
         get: operations["holdings_api_portfolio_holdings_get"];
-        put?: never;
+        /**
+         * Save Holdings
+         * @description Replace the working portfolio. Downloads history for tickers not yet cached (logged exception).
+         */
+        put: operations["save_holdings_api_portfolio_holdings_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -208,6 +212,63 @@ export interface paths {
          * @description Re-download prices (the only network call in the API), then recompute the snapshot.
          */
         post: operations["refresh_api_data_refresh_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/portfolio/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview
+         * @description Validate and total a draft portfolio at the latest cached prices. Saves nothing, no network.
+         */
+        post: operations["preview_api_portfolio_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/portfolio/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset
+         * @description Discard the working portfolio and return to the seeded default holdings.
+         */
+        post: operations["reset_api_portfolio_reset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/securities/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search */
+        get: operations["search_api_securities_search_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -426,6 +487,13 @@ export interface components {
             last_refresh: string | null;
             /** Detail */
             detail?: string | null;
+            /** Holdings Version */
+            holdings_version?: string | null;
+            /**
+             * Custom Portfolio
+             * @default false
+             */
+            custom_portfolio: boolean;
         };
         /** Holding */
         Holding: {
@@ -665,6 +733,127 @@ export interface components {
              */
             risk_without_reward: boolean;
         };
+        /** PortfolioIn */
+        PortfolioIn: {
+            /** Positions */
+            positions: components["schemas"]["PositionIn"][];
+        };
+        /** PortfolioPreview */
+        PortfolioPreview: {
+            /** Positions */
+            positions: components["schemas"]["PreviewRow"][];
+            /**
+             * Gross Exposure
+             * @description Σ|w| over positions with a known price
+             */
+            gross_exposure: number;
+            /** Net Exposure */
+            net_exposure: number;
+            /** Long Exposure */
+            long_exposure: number;
+            /** Short Exposure */
+            short_exposure: number;
+            /** Count */
+            count: number;
+            /**
+             * New Tickers
+             * @description Tickers that will be downloaded on save
+             */
+            new_tickers: string[];
+            /** Warnings */
+            warnings?: string[];
+        };
+        /** PortfolioSaved */
+        PortfolioSaved: {
+            /** Positions */
+            positions: components["schemas"]["PreviewRow"][];
+            /**
+             * Gross Exposure
+             * @description Σ|w| over positions with a known price
+             */
+            gross_exposure: number;
+            /** Net Exposure */
+            net_exposure: number;
+            /** Long Exposure */
+            long_exposure: number;
+            /** Short Exposure */
+            short_exposure: number;
+            /** Count */
+            count: number;
+            /**
+             * New Tickers
+             * @description Tickers that will be downloaded on save
+             */
+            new_tickers: string[];
+            /** Warnings */
+            warnings?: string[];
+            /** Holdings Version */
+            holdings_version: string;
+            /** Custom Portfolio */
+            custom_portfolio: boolean;
+        };
+        /** PortfolioState */
+        PortfolioState: {
+            /** Holdings Version */
+            holdings_version: string;
+            /** Custom Portfolio */
+            custom_portfolio: boolean;
+        };
+        /** PositionIn */
+        PositionIn: {
+            /** Ticker */
+            ticker: string;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "long" | "short";
+            /**
+             * Shares
+             * @description Number of shares (positive). Give this or weight.
+             */
+            shares?: number | null;
+            /**
+             * Weight
+             * @description |Weight| as a decimal of NAV (0.05 = 5%). Give this or shares.
+             */
+            weight?: number | null;
+        };
+        /** PreviewRow */
+        PreviewRow: {
+            /** Ticker */
+            ticker: string;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "long" | "short";
+            /**
+             * Shares
+             * @description Null when sized by weight and the ticker isn't cached yet
+             */
+            shares: number | null;
+            /**
+             * Weight
+             * @description Signed weight; null when sized in shares and not cached yet
+             */
+            weight: number | null;
+            /**
+             * Price
+             * @description Latest cached close; null if not cached yet
+             */
+            price: number | null;
+            /** Market Value */
+            market_value: number | null;
+            /** Name */
+            name: string | null;
+            /** Sector */
+            sector: string | null;
+            /** Asset Class */
+            asset_class: string | null;
+            /** In Cache */
+            in_cache: boolean;
+        };
         /** RefreshResult */
         RefreshResult: {
             /**
@@ -686,6 +875,28 @@ export interface components {
             tickers: number;
             /** Warnings */
             warnings?: string[];
+        };
+        /** SecurityRow */
+        SecurityRow: {
+            /** Ticker */
+            ticker: string;
+            /** Name */
+            name: string;
+            /** Sector */
+            sector: string;
+            /** Asset Class */
+            asset_class: string;
+            /** In Cache */
+            in_cache: boolean;
+            /** In Portfolio */
+            in_portfolio: boolean;
+        };
+        /** SecuritySearch */
+        SecuritySearch: {
+            /** Query */
+            query: string;
+            /** Results */
+            results: components["schemas"]["SecurityRow"][];
         };
         /** Summary */
         Summary: {
@@ -930,6 +1141,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Holdings"];
+                };
+            };
+        };
+    };
+    save_holdings_api_portfolio_holdings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortfolioIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortfolioSaved"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -1190,6 +1434,91 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RefreshResult"];
+                };
+            };
+        };
+    };
+    preview_api_portfolio_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortfolioIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortfolioPreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_api_portfolio_reset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortfolioState"];
+                };
+            };
+        };
+    };
+    search_api_securities_search_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecuritySearch"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

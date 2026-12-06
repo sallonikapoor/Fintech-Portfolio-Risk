@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Activity, Bell, FlaskConical, LayoutDashboard, PieChart } from "lucide-react";
+import { Activity, Bell, Briefcase, FlaskConical, LayoutDashboard, PieChart } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const NAV = [
   { href: "/", label: "Overview", icon: LayoutDashboard },
+  { href: "/portfolio", label: "Portfolio", icon: Briefcase },
   { href: "/exposure", label: "Risk & Exposure", icon: PieChart },
   { href: "/alerts", label: "Alerts", icon: Bell },
 ] as const;

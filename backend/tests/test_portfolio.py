@@ -193,7 +193,8 @@ def _fake_history(ticker: str, dates: pd.DatetimeIndex) -> pd.DataFrame:
 
 
 def test_new_ticker_is_downloaded_appended_and_searchable(monkeypatch):
-    dates = market_data.load_prices(settings.PRICES_PATH).adj_close.index
+    before = market_data.load_prices(settings.PRICES_PATH)
+    dates = before.adj_close.index
     monkeypatch.setattr(market_data, "fetch_ticker", lambda t, years: _fake_history(t, dates))
     monkeypatch.setattr(market_data, "fetch_metadata", lambda t: None)
 
@@ -206,7 +207,11 @@ def test_new_ticker_is_downloaded_appended_and_searchable(monkeypatch):
     assert r.status_code == 200, r.text
     j = r.json()
     assert any("No metadata found for ZZZT" in w for w in j["warnings"])
-    assert "ZZZT" in market_data.load_prices(settings.PRICES_PATH).adj_close.columns
+    after = market_data.load_prices(settings.PRICES_PATH)
+    assert "ZZZT" in after.adj_close.columns
+    pd.testing.assert_frame_equal(
+        after.adj_close[before.adj_close.columns], before.adj_close
+    )  # others untouched
     h = {x["ticker"]: x for x in client.get("/api/portfolio/holdings").json()["holdings"]}
     assert h["ZZZT"]["sector"] == "Unknown" and h["ZZZT"]["weight"] == pytest.approx(0.05)
     hits = client.get("/api/securities/search?q=ZZZ").json()["results"]
@@ -241,3 +246,35 @@ def test_search_by_prefix_and_name():
     by_name = {h["ticker"] for h in client.get("/api/securities/search?q=microsoft").json()["results"]}
     assert "MSFT" in by_name
     assert client.get("/api/securities/search?q=qqqqqq").json()["results"] == []
+
+
+def test_save_during_snapshot_build_is_not_cached_under_the_old_version(monkeypatch):
+    """Regression: a PUT landing while a GET builds the snapshot must not poison the 'default' cache entry."""
+    real_load = an.load_prices
+
+    def load_then_concurrent_save(path):
+        if not portfolio_store.is_custom():
+            portfolio_store.save_working(
+                [
+                    {
+                        "ticker": "AAPL",
+                        "side": "long",
+                        "shares": 1000.0,
+                        "name": "Apple",
+                        "sector": "IT",
+                        "asset_class": "equity",
+                    }
+                ],
+                NAV,
+            )
+        return real_load(path)
+
+    an.clear_cache()
+    monkeypatch.setattr(an, "load_prices", load_then_concurrent_save)
+    assert (
+        len(an.get_snapshot().holdings) == 25
+    )  # built from the seed it read, not the file written mid-build
+    monkeypatch.setattr(an, "load_prices", real_load)
+    assert len(an.get_snapshot().holdings) == 1  # new version -> rebuilt
+    portfolio_store.reset()
+    assert len(an.get_snapshot().holdings) == 25  # 'default' entry was never poisoned

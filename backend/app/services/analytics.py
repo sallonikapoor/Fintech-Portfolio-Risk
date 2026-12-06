@@ -376,12 +376,15 @@ def get_snapshot() -> AnalyticsSnapshot:
     path = settings.PRICES_PATH
     if not path.exists():
         raise DataUnavailable(f"Price cache not found at {path}. Run `make data` or POST /api/data/refresh.")
-    key = f"{path}:{path.stat().st_mtime_ns}:{portfolio_store.holdings_version()}"
+    # Version and holdings come from the same read: a concurrent save can't be cached under the old key.
+    version, doc = portfolio_store.load_working_versioned()
+    fund = load_fund(settings.PORTFOLIO_PATH) if doc is None else portfolio_store.working_fund(doc)
+    key = f"{path}:{path.stat().st_mtime_ns}:{version}"
     with _lock:
         if _cache.get("key") != key:
             snap = build_snapshot(
                 load_prices(path),
-                current_fund(),
+                fund,
                 load_yaml(settings.LIMITS_PATH),
                 load_yaml(settings.FACTORS_PATH),
             )
