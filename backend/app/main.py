@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app import settings
 from app.api.portfolio_routes import router as portfolio_router
 from app.api.routes import router
+from app.api.stress_routes import router as stress_router
 
 app = FastAPI(title="Portfolio Risk Room API", version="0.1.0")
 app.add_middleware(
@@ -14,3 +15,4 @@ app.add_middleware(
 )
 app.include_router(router)
 app.include_router(portfolio_router)
+app.include_router(stress_router)

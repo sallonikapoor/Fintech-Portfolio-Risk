@@ -1,0 +1,48 @@
+# Stress-test presets. Editable without code changes.
+#   factor_shocks: returns of the ETF-proxy factors in factors.yaml (-0.20 = -20%). "Rates" is NOT a factor
+#                  shock here: give rate moves in rates_bp (basis points, +100 = yields up 1%).
+#   sector_shocks: total return applied to every position in that sector (replaces its factor path).
+#   type historical: replay actual returns between start and end (needs `make data-history`).
+scenarios:
+  - id: equity_crash
+    name: Equity crash
+    type: hypothetical
+    description: Broad equity selloff. SPY falls 20%; every position moves by its Market beta.
+    factor_shocks: {Market: -0.20}
+
+  - id: rates_up_100
+    name: Rates +100 bp
+    type: hypothetical
+    description: Yields rise 1%. Bond ETFs lose about duration × 1%; other positions move by their Rates beta.
+    rates_bp: 100
+
+  - id: rates_down_100
+    name: Rates −100 bp
+    type: hypothetical
+    description: Yields fall 1%. Bond ETFs gain about duration × 1%; other positions move by their Rates beta.
+    rates_bp: -100
+
+  - id: credit_blowout
+    name: Credit blowout
+    type: hypothetical
+    description: High yield underperforms Treasuries by 5% (HYG − IEF) while equities fall 10%.
+    factor_shocks: {Credit: -0.05, Market: -0.10}
+
+  - id: tech_selloff
+    name: Tech selloff
+    type: hypothetical
+    description: Information Technology names fall 25%. Other sectors are unshocked (no Market shock set).
+    sector_shocks: {Information Technology: -0.25}
+
+  - id: energy_shock
+    name: Energy shock
+    type: hypothetical
+    description: Oil falls 30% (USO); positions move by their Oil beta.
+    factor_shocks: {Oil: -0.30}
+
+  - id: stagflation
+    name: Stagflation
+    type: hypothetical
+    description: Equities fall 10%, yields rise 150 bp and oil rises 25%.
+    factor_shocks: {Market: -0.10, Oil: 0.25}
+    rates_bp: 150

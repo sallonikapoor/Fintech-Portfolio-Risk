@@ -312,3 +312,73 @@ class SecurityRow(BaseModel):
 class SecuritySearch(BaseModel):
     query: str
     results: list[SecurityRow]
+
+
+# ── Phase 3 · stress testing ──────────────────────────────────────────────────
+class StressScenario(BaseModel):
+    id: str
+    name: str
+    type: Literal["hypothetical", "historical", "custom"]
+    description: str
+    factor_shocks: dict[str, float] = Field(description="Factor return shocks, decimals (-0.2 = -20%)")
+    rates_bp: float = Field(description="Parallel yield shock in basis points")
+    sector_shocks: dict[str, float] = Field(description="Total return per shocked sector, decimals")
+    start: date | None = None
+    end: date | None = None
+
+
+class StressScenarios(Envelope):
+    scenarios: list[StressScenario]
+    factors: list[str] = Field(description="Factors that accept a return shock (Rates is in bp)")
+    sectors: list[str] = Field(description="Sectors that accept a sector shock")
+    bond_durations: dict[str, float] = Field(description="Durations used for the rates path, by ticker")
+    history_available: bool = Field(description="Whether the full-history cache for replays exists")
+
+
+class CustomScenarioIn(BaseModel):
+    name: str = Field("Custom scenario", max_length=80)
+    factor_shocks: dict[str, float] = Field(default_factory=dict)
+    rates_bp: float = 0.0
+    sector_shocks: dict[str, float] = Field(default_factory=dict)
+
+
+class StressRunIn(BaseModel):
+    scenario_id: str | None = None
+    custom: CustomScenarioIn | None = None
+
+
+class StressPosition(BaseModel):
+    ticker: str
+    name: str | None
+    sector: str
+    asset_class: str
+    market_value: float
+    ret: float = Field(description="Shocked return of the position, decimal")
+    pnl_usd: float
+    pnl_pct_nav: float
+    source: Literal["factor", "sector", "asset"]
+    proxied: bool
+    note: str | None
+
+
+class StressGroupRow(BaseModel):
+    key: str
+    pnl_usd: float
+    pnl_pct_nav: float
+
+
+class StressResult(Envelope):
+    scenario: StressScenario
+    nav: float
+    total_pnl_usd: float
+    total_pnl_pct_nav: float
+    post_stress_nav: float
+    long_pnl_usd: float
+    short_pnl_usd: float
+    proxied_count: int
+    positions: list[StressPosition]
+    by_sector: list[StressGroupRow]
+    by_asset_class: list[StressGroupRow]
+    top_contributors: list[StressPosition]
+    top_detractors: list[StressPosition]
+    post_stress_limits: list[LimitRow]

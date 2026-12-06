@@ -90,3 +90,17 @@ Format: date · decision · reason · alternative considered.
 - `frontend/lib/api/hooks.ts`: appended preview/search/save/reset hooks. `frontend/lib/api/schema.d.ts` and `openapi.json` were regenerated with `make types`.
 - `frontend/playwright.config.ts`: `workers: 1`.
 - `backend/app/services/analytics.py` `get_snapshot`: the race fix above. `backend/app/data/portfolio_store.py`: `load_working_versioned`.
+
+## 2026-12-05 (Phase 3 · B1 hypothetical stress scenarios)
+
+- **Engine in `backend/app/scenarios/engine.py` (pure).** The hook is `apply_shock(book, factor_shocks, asset_shocks, *, rates_bp, sector_shocks, proxied)`. The extra keyword arguments carry the rate shock in bp and sector shocks, which the hook signature in AGENTS.md §12 had no room for.
+- **Precedence per position: asset shock > sector shock > factor path.** A shocked sector's return *replaces* that position's factor path, so a tech name gets −25%, not −25% plus its Market beta × the Market shock. · Avoids double-counting the market move already in a sector move. · Alternative: additive. That double counts.
+- **Rates are given in bp, never as a factor return.** Non-bond positions get `β_Rates × (−D_IEF × Δy)`, because the Rates factor *is* IEF's return and IEF's duration is 7.5. Bond proxies (securities with a `duration`) get `−D × Δy` and their Rates beta is dropped for that term (no double count). Their other betas (Market, Credit, …) still apply. Durations come from `data/seed/securities.csv`: TLT 17, IEF 7.5, LQD 8.5, HYG 3.5 (the doc's defaults, entered as data).
+- **No alpha or intercept** in shocked returns: only betas × shocks.
+- **Post-stress limits are re-evaluated with the existing `make_check`** on post-stress weights `MV·(1+r) / (NAV + P&L)`. That covers gross, net, single-name (equities only) and GICS sector gross/net. The other limits (VaR, vol, PCTR, beta, liquidity, top-10) need a re-estimated covariance and are skipped.
+- **Shock bounds:** factor and sector shocks within −100%…+500%, rates within ±1000 bp. Unknown factors or sectors return 422.
+- **Historical presets are added in B2** together with the replay. Running a historical type before then is an explicit error.
+- **Property tests use seeded NumPy loops**, not `hypothesis` (not installed; no new dependency).
+
+### Edits to pre-existing files (B1)
+- `backend/app/main.py`: registers `stress_routes`. `backend/app/schemas.py`: appended stress models.

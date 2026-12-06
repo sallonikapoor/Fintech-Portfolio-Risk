@@ -47,3 +47,11 @@ Applies to the API in `backend/`. The formulas marked **(ported)** are copied fr
 - **Weight → shares:** `shares = |w| × NAV / P_latest` (adjusted close at the latest cached date, unrounded). Shares are stored. *The position is sized so it is worth that share of NAV today.*
 - **Shares → weight:** `w = sign × shares × P_latest / NAV`, where sign = +1 long, −1 short. NAV is fixed at $500M; cash = NAV − Σ w·NAV.
 - **Preview totals:** gross = Σ|w|, net = Σw, long = Σ w⁺, short = Σ w⁻ (the same definitions as the summary).
+
+## Stress testing (estimates, ETF-proxy factors)
+
+- **Factor shock:** `r_i = Σ_k β_ik · shock_k` with the 252-day factor betas; `P&L_i = MV_i · r_i` (signed MV, so shorts gain when prices fall). *What the position would do if each factor moved by the shock and nothing else happened.*
+- **Rates shock (Δy in bp):** bond ETF proxies `r_i = −D_i · Δy` (TLT 17, IEF 7.5, LQD 8.5, HYG 3.5), with their Rates beta excluded. Others: `r_i = β_i,Rates · (−7.5 · Δy)`, since the Rates factor is IEF's return. *Price falls about duration × the yield rise.*
+- **Sector shock:** every position in a shocked sector returns the shock (it replaces the factor path). Positions in other sectors move only through any factor shocks also set; with none, they are unchanged.
+- **Totals:** total P&L = Σ P&L_i; post-stress NAV = NAV + total; long/short split by the sign of MV. Roll-ups by sector and asset class sum P&L_i.
+- **Post-stress limits:** gross, net, single-name and sector limits re-evaluated on `w'_i = MV_i (1 + r_i) / (NAV + P&L)`.
