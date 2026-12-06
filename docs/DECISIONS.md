@@ -104,3 +104,16 @@ Format: date · decision · reason · alternative considered.
 
 ### Edits to pre-existing files (B1)
 - `backend/app/main.py`: registers `stress_routes`. `backend/app/schemas.py`: appended stress models.
+
+## 2026-12-05 (Phase 3 · B2 historical replay)
+
+- **Replay return = adjusted close at the last trading day ≤ end ÷ the first trading day ≥ start, − 1**, gaps forward-filled up to 3 days, applied to today's market values. Pure in `scenarios/replay.py`.
+- **Proxy for missing history:** a position without a price at both window ends gets `β_i,SPY × SPY return`, flagged `proxied` with a note that says why ("no prices before 2015-07-06", or "not in the history cache"). β is the univariate 252-day beta from the *current* window (`metrics.beta_to`, the same estimator as the portfolio beta), not the multi-factor Market beta. · The doc asks for beta to SPY; a beta from the crisis itself can't exist for a position with no history then. If SPY has no data, the result is an explicit 503. If a position has no history and no beta, it's an error, never zero.
+- **Full history is a separate cache:** `make data-history` = `python -m app.data.cli --full-history`, which downloads `required_tickers()` from 2007-01-01 into `data/cache/prices_history.parquet` (gitignored). It's memoised in memory by mtime. A missing file gives a 503 that tells the user to run `make data-history`. · `make data -- --full-history` isn't valid make syntax, so it's a separate target.
+- **Tickers added from the Portfolio page aren't in the history cache until `make data-history` is re-run.** Until then they're proxied, with a note saying so.
+- **Sanity check on real data (as of 2026-12-04):** SPY −40.7% (2008-09-02 → 11-20) and −33.7% (2020-02-19 → 03-23), both inside the expected ranges. 2022: −24.5%. Seed book: −18.0%, −10.2% and −3.5% of NAV respectively. Proxied positions: only PYPL in 2008 (listed 2015). Note that Yahoo's `LIN` history before the 2018 Linde merger is Praxair's series. It's used as is, not proxied.
+
+### Edits to pre-existing files (B2)
+- `backend/app/data/market_data.py` `download()`: new optional `start` argument (uses `start=` instead of `period=`). Existing callers are unchanged.
+- `backend/app/data/cli.py`: argparse with `--full-history`. With no flag the behaviour is unchanged.
+- `Makefile`: `data-history` target. `backend/tests/conftest.py` `make_prices`: optional `start` date.

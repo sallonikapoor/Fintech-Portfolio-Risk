@@ -55,3 +55,5 @@ Applies to the API in `backend/`. The formulas marked **(ported)** are copied fr
 - **Sector shock:** every position in a shocked sector returns the shock (it replaces the factor path). Positions in other sectors move only through any factor shocks also set; with none, they are unchanged.
 - **Totals:** total P&L = Σ P&L_i; post-stress NAV = NAV + total; long/short split by the sign of MV. Roll-ups by sector and asset class sum P&L_i.
 - **Post-stress limits:** gross, net, single-name and sector limits re-evaluated on `w'_i = MV_i (1 + r_i) / (NAV + P&L)`.
+- **Historical replay:** `r_i = P_i(t1) / P_i(t0) − 1` on adjusted closes, with t0 = first trading day ≥ window start and t1 = last trading day ≤ window end. Applied to today's MV. Windows: 2008-09-02→2008-11-20, 2020-02-19→2020-03-23, 2022-01-03→2022-10-12. *What today's book would have done if each holding repeated its crisis return.*
+- **Proxied positions:** with no price at t0 or t1, `r_i = β_i,SPY × r_SPY`, using the current 252-day beta. Always flagged "proxied". If SPY itself lacks data, the replay errors.

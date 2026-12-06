@@ -1,6 +1,6 @@
 # Portfolio Risk Room: lean API (backend/) + Next.js dashboard (frontend/).
 # The Streamlit app (app.py) is unchanged: run it with `streamlit run app.py`.
-.PHONY: install data api web types dev test lint
+.PHONY: install data data-history api web types dev test lint
 
 install:  ## backend deps (uv) + frontend deps (pnpm)
 	cd backend && uv sync
@@ -8,6 +8,9 @@ install:  ## backend deps (uv) + frontend deps (pnpm)
 
 data:  ## download ~2y of daily prices into data/cache/prices.parquet (network)
 	cd backend && uv run python -m app.data.cli
+
+data-history:  ## download daily prices since 2007 into data/cache/prices_history.parquet for stress replays (network)
+	cd backend && uv run python -m app.data.cli --full-history
 
 api:  ## FastAPI on http://localhost:8000
 	cd backend && uv run fastapi dev app/main.py --port 8000

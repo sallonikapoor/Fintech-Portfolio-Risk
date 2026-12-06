@@ -10,9 +10,11 @@ from app import settings
 from app.services import analytics as an
 
 
-def make_prices(tickers: list[str], days: int = 320, seed: int = 7) -> pd.DataFrame:
+def make_prices(
+    tickers: list[str], days: int = 320, seed: int = 7, start: str = "2025-01-02"
+) -> pd.DataFrame:
     rng = np.random.default_rng(seed)
-    dates = pd.bdate_range("2025-01-02", periods=days)
+    dates = pd.bdate_range(start, periods=days)
     mkt = rng.normal(0.0004, 0.01, days)
     rows = []
     for i, t in enumerate(tickers):

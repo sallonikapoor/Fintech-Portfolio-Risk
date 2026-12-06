@@ -8,10 +8,12 @@ import numpy as np
 import pandas as pd
 
 from app import settings
-from app.data import portfolio_store
+from app.data import market_data, portfolio_store
+from app.risk import metrics as mt
 from app.risk.limits import LimitCheck
 from app.scenarios import ScenarioResult, StressBook, apply_shock, post_stress_limits
 from app.scenarios.engine import RATES
+from app.scenarios.replay import replay_returns
 from app.services import analytics as an
 
 GICS_SECTORS = [
@@ -185,13 +187,58 @@ def _hypothetical(
     return res, warnings
 
 
+_history: dict[str, Any] = {}
+
+
+def _history_prices() -> pd.DataFrame:
+    """Adjusted closes from the full-history cache, memoised by file mtime. No network."""
+    path = settings.HISTORY_PATH
+    if not path.exists():
+        raise an.DataUnavailable(
+            "Historical replay needs the full-history price cache, which hasn't been downloaded. "
+            "Run `make data-history` (daily prices since 2007, network)."
+        )
+    key = f"{path}:{path.stat().st_mtime_ns}"
+    if _history.get("key") != key:
+        _history.update(key=key, px=market_data.load_prices(path).adj_close)
+    return _history["px"]
+
+
+def _historical(
+    spec: ScenarioSpec, book: StressBook, s: an.AnalyticsSnapshot
+) -> tuple[ScenarioResult, list[str]]:
+    if spec.start is None or spec.end is None:
+        raise StressInvalid(f"Historical scenario '{spec.id}' needs start and end dates.")
+    bench = settings.BENCHMARK
+    r_m = s.rets[bench]
+    betas = pd.Series({t: mt.beta_to(s.rets[t], r_m, 252) for t in book.tickers})
+    try:
+        rp = replay_returns(_history_prices(), book.tickers, bench, spec.start, spec.end, betas)
+    except ValueError as e:
+        raise an.DataUnavailable(str(e)) from e
+    res = apply_shock(book, {}, rp.returns, proxied=rp.proxied)
+    warnings = [
+        (
+            f"Replay {rp.t0} → {rp.t1}: each position takes its actual total return (adjusted close) over the "
+            f"window, applied to today's holdings. {bench} returned {rp.benchmark_return:+.1%}."
+        )
+    ]
+    if rp.proxied:
+        warnings.append(
+            f"{len(rp.proxied)} position(s) proxied (no price history for the window): {', '.join(rp.proxied)}. "
+            f"Estimated as beta to {bench} (current 252-day window) × {bench}'s return."
+        )
+    return res, warnings
+
+
 def run(spec: ScenarioSpec) -> StressRun:
     validate(spec)
     s = an.get_snapshot()
     book = stress_book(s)
     if spec.type == "historical":
-        raise StressInvalid("Historical replay is not available yet.")
-    res, warnings = _hypothetical(spec, book, s)
+        res, warnings = _historical(spec, book, s)
+    else:
+        res, warnings = _hypothetical(spec, book, s)
     L = s.limits_cfg["limits"]
     checks = post_stress_limits(res, L, float(s.limits_cfg["warning_threshold"]), an.NON_GICS)
     return StressRun(spec, res, checks, warnings + list(s.warnings), s.as_of)

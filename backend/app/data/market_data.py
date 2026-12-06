@@ -30,7 +30,9 @@ class DownloadFailed(RuntimeError):
     """The download returned nothing usable; the existing cache was left untouched."""
 
 
-def download(tickers: list[str], years: int, path: Path, require_all: bool = False) -> list[str]:
+def download(
+    tickers: list[str], years: int, path: Path, require_all: bool = False, start: str | None = None
+) -> list[str]:
     """Download daily OHLCV for `tickers` and write the long-format cache. Returns tickers with no data.
 
     Never overwrites the cache with an empty download. With require_all=True, any missing ticker aborts
@@ -38,9 +40,8 @@ def download(tickers: list[str], years: int, path: Path, require_all: bool = Fal
     """
     import yfinance as yf
 
-    raw = yf.download(
-        sorted(set(tickers)), period=f"{years}y", auto_adjust=False, progress=False, group_by="column"
-    )
+    span = {"start": start} if start else {"period": f"{years}y"}  # start: full-history cache for replays
+    raw = yf.download(sorted(set(tickers)), **span, auto_adjust=False, progress=False, group_by="column")
     if raw is None or raw.empty:
         raise DownloadFailed("Download returned no prices; cache left unchanged.")
     frames = []

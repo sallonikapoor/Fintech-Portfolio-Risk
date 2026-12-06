@@ -46,3 +46,26 @@ scenarios:
     description: Equities fall 10%, yields rise 150 bp and oil rises 25%.
     factor_shocks: {Market: -0.10, Oil: 0.25}
     rates_bp: 150
+
+  # Historical replays: actual adjusted-close returns over the window, applied to today's holdings.
+  # Positions with no prices in the window are proxied as beta-to-SPY × SPY's return (flagged in the UI).
+  - id: gfc_2008
+    name: 2008 Global Financial Crisis
+    type: historical
+    description: Lehman collapse to the November 2008 low. Credit markets froze and equities fell about 40%.
+    start: 2008-09-02
+    end: 2008-11-20
+
+  - id: covid_2020
+    name: COVID crash
+    type: historical
+    description: Peak to trough of the February–March 2020 pandemic selloff, the fastest bear market on record.
+    start: 2020-02-19
+    end: 2020-03-23
+
+  - id: rates_2022
+    name: 2022 rate shock
+    type: historical
+    description: The Fed's fastest hiking cycle in decades. Stocks and long bonds fell together.
+    start: 2022-01-03
+    end: 2022-10-12
