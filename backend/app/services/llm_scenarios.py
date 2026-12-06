@@ -90,6 +90,18 @@ def _examples(factors: set[str], sectors: set[str]) -> list[tuple[str, dict[str,
         ex.append(
             ("market crashes 20%", {**empty, "name": "Market crash", "factor_shocks": {"Market": -0.2}})
         )
+    if "Market" in factors:  # live test: small models dropped the sign of falling rates in two-shock text
+        ex.append(
+            (
+                "stocks fall 10% and rates drop 50 bp",
+                {
+                    **empty,
+                    "name": "Stocks down, rates down",
+                    "factor_shocks": {"Market": -0.1},
+                    "rates_bp": -50,
+                },
+            )
+        )
     ex.append(("what's a good pasta recipe?", empty))
     return ex
 

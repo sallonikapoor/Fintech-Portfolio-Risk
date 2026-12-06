@@ -167,3 +167,15 @@ Format: date · decision · reason · alternative considered.
 ### Edits to pre-existing files (Phase 4 frontend)
 - `frontend/components/stress/custom-builder.tsx`: optional `initial` prop. I also fixed the sector-shock input stretching full width (conflicting `w-full`/`w-28` classes).
 - `frontend/components/stress/stress-view.tsx`: renders `DescribeScenario` and keys the builder to the latest draft. `frontend/lib/api/hooks.ts`: appended `useParseStatus`, `useParseScenario`. Generated API types regenerated.
+
+### Phase 4 live test (2026-12-05)
+- **Model used:** `gemma3:latest` (4B), via `LLM_MODEL`. Ollama was running here, but the default `llama3.2:3b` wasn't pulled, and I didn't download 2 GB unasked. Response time was about 1 s per prompt, and 5 s for the first call while the model loaded.
+- **Correct:**
+  - "Oil spikes 40% and tech sells off 15%", "Rates rise 150 bp", "Market crashes 20%".
+  - An injection attempt and a non-scenario question, both empty with a warning.
+  - "Tech plunges and the market slides 8%" (tech −10% assumed and flagged).
+- **Wrong, but the warnings fired:**
+  - "Rates fall 1% and oil jumps 25%" came back as Rates **+150 bp**: wrong sign and size.
+  - "A credit crunch … high yield gets crushed" used Market (and once Financials) instead of the Credit factor, with assumed −20% sizes.
+- **Added a fifth few-shot example** ("stocks fall 10% and rates drop 50 bp" → Market −10%, rates −50 bp, beyond the doc's 3–4). Before it, "rates drop 75bp" in a two-shock sentence came back as +75 bp; after it, −75 bp. · This targets the observed failure. The multi-shock sign rule is unchanged (warn only), as the doc specifies.
+- `README.md` was empty (its content was deleted in an earlier commit). It now holds only the local-LLM setup section the phase doc asks for.
