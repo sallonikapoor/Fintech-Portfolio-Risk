@@ -382,3 +382,23 @@ class StressResult(Envelope):
     top_contributors: list[StressPosition]
     top_detractors: list[StressPosition]
     post_stress_limits: list[LimitRow]
+
+
+# ── Phase 4 · natural-language scenarios (LLM drafts only; never P&L) ─────────
+class ScenarioParseIn(BaseModel):
+    text: str = Field(
+        max_length=500, description="Plain-English scenario, e.g. 'oil spikes 40% and tech drops 15%'"
+    )
+
+
+class ScenarioParseOut(BaseModel):
+    scenario: CustomScenarioIn = Field(description="Draft for the custom builder. Not run.")
+    interpretation: str = Field(description="Restatement built in code from the validated scenario")
+    warnings: list[str] = Field(default_factory=list)
+
+
+class ScenarioParseStatus(BaseModel):
+    enabled: bool = Field(description="LLM server reachable and the model is available")
+    reachable: bool
+    model: str
+    detail: str | None = None

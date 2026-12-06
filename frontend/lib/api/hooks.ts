@@ -135,3 +135,16 @@ export const useStressRun = (body: StressRunIn | null) =>
     enabled: body !== null,
     retry: false,
   });
+
+// ── Phase 4 · natural-language scenario drafts (local LLM; never runs or prices anything) ──
+export const useParseStatus = () =>
+  useQuery({
+    queryKey: ["stress-parse-status"],
+    queryFn: async () => unwrap(await api.GET("/api/stress/parse/status")),
+    staleTime: 30_000,
+  });
+
+export const useParseScenario = () =>
+  useMutation({
+    mutationFn: async (text: string) => unwrap(await api.POST("/api/stress/parse", { body: { text } })),
+  });

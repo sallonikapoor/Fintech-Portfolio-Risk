@@ -57,3 +57,7 @@ Applies to the API in `backend/`. The formulas marked **(ported)** are copied fr
 - **Post-stress limits:** gross, net, single-name and sector limits re-evaluated on `w'_i = MV_i (1 + r_i) / (NAV + P&L)`.
 - **Historical replay:** `r_i = P_i(t1) / P_i(t0) − 1` on adjusted closes, with t0 = first trading day ≥ window start and t1 = last trading day ≤ window end. Applied to today's MV. Windows: 2008-09-02→2008-11-20, 2020-02-19→2020-03-23, 2022-01-03→2022-10-12. *What today's book would have done if each holding repeated its crisis return.*
 - **Proxied positions:** with no price at t0 or t1, `r_i = β_i,SPY × r_SPY`, using the current 252-day beta. Always flagged "proxied". If SPY itself lacks data, the replay errors.
+
+## Natural-language scenarios (AI-assisted drafting)
+
+A local open-source LLM (default Llama 3.2 3B via Ollama) translates a plain-English description into the same structure the custom builder uses: factor shocks (decimal returns), rates (bp) and sector shocks (decimal returns). Its output is constrained to that JSON schema, then validated in code. Unknown names are dropped, values are clamped to ±100% and ±500 bp, an obviously wrong single-shock sign is flipped, and assumed sizes are flagged. The restatement ("Understood as: …") is built in code. **The LLM never computes P&L and never runs a scenario.** The draft is loaded into the builder for review, and only the user's Run sends it to the stress engine above.

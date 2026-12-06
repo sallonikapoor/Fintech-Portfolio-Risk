@@ -128,3 +128,54 @@ Format: date · decision · reason · alternative considered.
 
 ### Edits to pre-existing files (B3)
 - `frontend/components/shell/sidebar.tsx`: the Stress Testing entry is now a live link (the disabled "Coming soon" item was removed). `frontend/lib/api/hooks.ts`: appended stress hooks. Generated API types regenerated.
+
+## 2026-12-05 (Phase 4 · natural-language scenarios, per `AGENTS_PHASE4_LLM_SCENARIOS_OPENSOURCE.md`)
+
+- **Runtime: Ollama's OpenAI-compatible API** (`LLM_BASE_URL=http://localhost:11434/v1`, `LLM_MODEL=llama3.2:3b`, optional `LLM_API_KEY`, sent as a bearer token only if set). Plain `httpx` against `POST {base}/chat/completions`, with no LLM SDK or framework. Any other OpenAI-compatible host works by changing env vars.
+- **One schema-constrained call:** `response_format: json_schema` with `CustomScenarioIn.model_json_schema()` (the same model `/api/stress/run` accepts), `temperature 0`, `max_tokens 600`, and a 60 s timeout. If the server answers 400/422 (json_schema unsupported), it falls back **once** to `json_object` with the schema pasted into the system prompt. If the content isn't a JSON object, it retries **once**; after that it returns 502.
+- **Prompt:** a short system prompt plus 4 few-shot pairs built from the real config. Factor names and their ETF definitions come from `config/factors.yaml` via `stress.shockable_factors()` (the builder's source). Sectors come from `stress.known_sectors()` at call time. An example is included only if its names exist.
+- **Everything the model returns is validated in code:**
+  - Names are matched case-insensitively against the allowed lists. Unknown names and non-numeric values are dropped, each with a warning.
+  - Factor and sector shocks are clamped to ±100% and rates to ±500 bp, with a warning (tighter than `/stress/run`'s ±500% / ±1000 bp).
+  - If a value is above 100% but its number appears as a percent in the user's text ("40%" and the model wrote 40), it is divided by 100, with a warning. · This small extra guard fixes the commonest small-model unit slip instead of clamping it to an absurd ±100%.
+- **Interpretation is built in code** from the validated scenario ("Understood as: Oil +40%, Information Technology sector −15%. …"), never written by the model.
+- **Sign check** (direction words like drop/fall/crash/selloff/plunge/down and rise/spike/surge/up/jump/rally):
+  - With exactly one shock and one-directional wording, a contradicting sign is flipped, with a warning.
+  - With several shocks and any direction words, nothing is changed and the user is told to double-check signs.
+- **Assumed magnitudes:** if the text has no numbers, the warning says every magnitude was assumed. If it has fewer numbers than shocks, the warning says some were assumed.
+- **Guards:** 500-character cap (empty or longer gives 422) and an in-memory limit of 20 requests per rolling minute (429).
+- **Errors:**
+  - Connection refused → 503 "LLM server not reachable…".
+  - 404 → 503 naming `ollama pull <model>`.
+  - 401/403 → 503 "check LLM_API_KEY".
+  - Timeout → 504.
+  - Bad output after one retry → 502.
+- **`GET /api/stress/parse/status`** probes `GET {base}/models` (2 s timeout, cached 30 s). It adds `reachable` and `detail` to the doc's `{enabled, model}`: `enabled` is true only when the server is reachable **and** lists the model, so the UI can say "run `ollama pull …`" instead of failing on Generate. Hosts that return an empty model list are treated as enabled.
+- **The parse endpoint never runs a scenario and returns no P&L.** Tests assert that `stress.run` is never called. The LLM code lives in `services/llm_scenarios.py` and `api/llm_routes.py`; `scenarios/` stays network-free.
+- **Tests mock the server with `httpx.MockTransport`** through a module-level `_transport` hook. No network, no model.
+
+### Edits to pre-existing files (Phase 4 backend)
+- `backend/app/settings.py`: appended the `LLM_*` settings. `backend/app/schemas.py`: appended the parse models. `backend/app/main.py`: registers `llm_routes`.
+- `backend/pyproject.toml` / `uv.lock`: `httpx` declared directly (it was already installed through `fastapi[standard]`).
+- New `config/settings.example.env` (the repo had none).
+
+### Phase 4 frontend
+- **"Describe a scenario" card above the custom builder.** It has a textarea with a 500-character counter, three example chips and a Generate button. The button reads "Loading model…" after 3 s, and ⌘/Ctrl+Enter also generates. Results show the code-built interpretation (blue) and warnings (amber). The card hides its input and shows the setup message whenever `/parse/status` says it's not enabled. 502/503/504 errors show inline, and the manual builder always stays usable.
+- **The draft fills the builder by remounting it** (`key` bump plus an `initial` prop that converts decimals to the builder's % strings). The builder's fields stay editable. **Nothing auto-runs:** Run is the same separate button as before, and the e2e test asserts that no `/stress/run` request is sent until it is clicked.
+- **Playwright mocks both parse endpoints in the browser** (`page.route`), so CI needs no Ollama.
+
+### Edits to pre-existing files (Phase 4 frontend)
+- `frontend/components/stress/custom-builder.tsx`: optional `initial` prop. I also fixed the sector-shock input stretching full width (conflicting `w-full`/`w-28` classes).
+- `frontend/components/stress/stress-view.tsx`: renders `DescribeScenario` and keys the builder to the latest draft. `frontend/lib/api/hooks.ts`: appended `useParseStatus`, `useParseScenario`. Generated API types regenerated.
+
+### Phase 4 live test (2026-12-05)
+- **Model used:** `gemma3:latest` (4B), via `LLM_MODEL`. Ollama was running here, but the default `llama3.2:3b` wasn't pulled, and I didn't download 2 GB unasked. Response time was about 1 s per prompt, and 5 s for the first call while the model loaded.
+- **Correct:**
+  - "Oil spikes 40% and tech sells off 15%", "Rates rise 150 bp", "Market crashes 20%".
+  - An injection attempt and a non-scenario question, both empty with a warning.
+  - "Tech plunges and the market slides 8%" (tech −10% assumed and flagged).
+- **Wrong, but the warnings fired:**
+  - "Rates fall 1% and oil jumps 25%" came back as Rates **+150 bp**: wrong sign and size.
+  - "A credit crunch … high yield gets crushed" used Market (and once Financials) instead of the Credit factor, with assumed −20% sizes.
+- **Added a fifth few-shot example** ("stocks fall 10% and rates drop 50 bp" → Market −10%, rates −50 bp, beyond the doc's 3–4). Before it, "rates drop 75bp" in a two-shock sentence came back as +75 bp; after it, −75 bp. · This targets the observed failure. The multi-shock sign rule is unchanged (warn only), as the doc specifies.
+- `README.md` was empty (its content was deleted in an earlier commit). It now holds only the local-LLM setup section the phase doc asks for.

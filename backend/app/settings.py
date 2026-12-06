@@ -25,3 +25,9 @@ FUND_NAV = 500_000_000.0
 BENCHMARK = "SPY"
 HISTORY_YEARS = 2
 CORS_ORIGINS = ["http://localhost:3000", "http://127.0.0.1:3000"]
+
+# Natural-language scenarios (Phase 4): any OpenAI-compatible chat server. Default: local Ollama + Llama 3.2 3B.
+LLM_BASE_URL = os.getenv("LLM_BASE_URL", "http://localhost:11434/v1").rstrip("/")
+LLM_MODEL = os.getenv("LLM_MODEL", "llama3.2:3b")
+LLM_API_KEY = os.getenv("LLM_API_KEY", "")  # sent as a bearer token only if set
+LLM_TIMEOUT_S = float(os.getenv("LLM_TIMEOUT_S", "60"))

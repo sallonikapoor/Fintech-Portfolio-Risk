@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Play, Plus, RotateCcw, Trash2 } from "lucide-react";
+import type { Schemas } from "@/lib/api/client";
 import type { StressRunIn } from "@/lib/api/hooks";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -26,21 +27,32 @@ const inputCls =
 const pctToDecimal = (s: string) => (s.trim() === "" ? 0 : Number(s) / 100);
 const isBad = (s: string) => s.trim() !== "" && !Number.isFinite(Number(s));
 
+type Draft = Schemas["CustomScenarioIn"];
+/** 0.4 -> "40" (display only; trims float noise). */
+const decimalToPct = (v: number) => String(Number((v * 100).toFixed(4)));
+
 export function CustomBuilder({
   factors,
   sectors,
   onRun,
   running,
+  initial,
 }: {
   factors: string[];
   sectors: string[];
   onRun: (body: StressRunIn) => void;
   running: boolean;
+  /** Optional draft to prefill (e.g. from "Describe a scenario"). Remount with a new key to load another. */
+  initial?: Draft;
 }) {
-  const [name, setName] = useState("");
-  const [shocks, setShocks] = useState<Record<string, string>>({});
-  const [rates, setRates] = useState("");
-  const [rows, setRows] = useState<SectorRow[]>([]);
+  const [name, setName] = useState(initial?.name ?? "");
+  const [shocks, setShocks] = useState<Record<string, string>>(() =>
+    Object.fromEntries(Object.entries(initial?.factor_shocks ?? {}).map(([k, v]) => [k, decimalToPct(v)])),
+  );
+  const [rates, setRates] = useState(initial?.rates_bp ? String(initial.rates_bp) : "");
+  const [rows, setRows] = useState<SectorRow[]>(() =>
+    Object.entries(initial?.sector_shocks ?? {}).map(([sector, v], id) => ({ id, sector, value: decimalToPct(v) })),
+  );
 
   const bad = Object.values(shocks).some(isBad) || isBad(rates) || rows.some((r) => isBad(r.value) || !r.sector);
   const dupSector = new Set(rows.map((r) => r.sector)).size !== rows.length;
@@ -170,7 +182,7 @@ export function CustomBuilder({
                     onChange={(e) =>
                       setRows((rs) => rs.map((x) => (x.id === r.id ? { ...x, value: e.target.value } : x)))
                     }
-                    className={`${inputCls} w-28`}
+                    className={inputCls.replace("w-full", "w-28")}
                   />
                   <span className="text-xs text-muted-foreground">%</span>
                   <Button
