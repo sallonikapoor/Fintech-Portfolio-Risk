@@ -1,0 +1,51 @@
+"use client";
+
+// One TanStack Query hook per endpoint, typed from the generated schema.
+import { useQuery } from "@tanstack/react-query";
+import { api, unwrap } from "./client";
+
+export type PerfRange = "1M" | "3M" | "YTD" | "1Y" | "ALL";
+export type Method = "factor" | "historical";
+export type ContribGroup = "position" | "sector" | "asset_class";
+export type ExposureGroup = "sector" | "asset_class";
+
+export const useHealth = () =>
+  useQuery({ queryKey: ["health"], queryFn: async () => unwrap(await api.GET("/api/health")) });
+
+export const useSummary = () =>
+  useQuery({ queryKey: ["summary"], queryFn: async () => unwrap(await api.GET("/api/portfolio/summary")) });
+
+export const useHoldings = () =>
+  useQuery({ queryKey: ["holdings"], queryFn: async () => unwrap(await api.GET("/api/portfolio/holdings")) });
+
+export const usePerformance = (range: PerfRange) =>
+  useQuery({
+    queryKey: ["performance", range],
+    queryFn: async () => unwrap(await api.GET("/api/portfolio/performance", { params: { query: { range } } })),
+    placeholderData: (prev) => prev,
+  });
+
+export const useExposures = (group_by: ExposureGroup) =>
+  useQuery({
+    queryKey: ["exposures", group_by],
+    queryFn: async () => unwrap(await api.GET("/api/exposures", { params: { query: { group_by } } })),
+  });
+
+export const useContributions = (method: Method | undefined, group_by: ContribGroup) =>
+  useQuery({
+    queryKey: ["contributions", method, group_by],
+    queryFn: async () => unwrap(await api.GET("/api/risk/contributions", { params: { query: { method, group_by } } })),
+    placeholderData: (prev) => prev,
+  });
+
+export const useFactors = (method?: Method) =>
+  useQuery({
+    queryKey: ["factors", method],
+    queryFn: async () => unwrap(await api.GET("/api/risk/factors", { params: { query: { method } } })),
+  });
+
+export const useLimits = (status: "all" | "active" = "all") =>
+  useQuery({
+    queryKey: ["limits", status],
+    queryFn: async () => unwrap(await api.GET("/api/limits", { params: { query: { status } } })),
+  });
