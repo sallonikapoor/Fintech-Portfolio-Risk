@@ -75,3 +75,12 @@ def period_returns(nav: pd.Series, periods: list[str]) -> dict[str, float | None
         t0 = period_start(nav.index, p)  # type: ignore[arg-type]
         out[p] = None if t0 is None else float(nav.iloc[-1] / nav.loc[t0] - 1)
     return out
+
+
+def ewma_vol(R: pd.DataFrame, lam: float = 0.94) -> pd.Series:
+    """Annualized EWMA vol per column: zero-mean, seeded with the sample variance (same convention as ewma_cov)."""
+    X = R.to_numpy()
+    T = len(X)
+    wts = (1 - lam) * lam ** np.arange(T - 1, -1, -1)
+    var = lam**T * X.var(axis=0, ddof=1) + wts @ X**2
+    return pd.Series(np.sqrt(var * TRADING_DAYS), index=R.columns)
