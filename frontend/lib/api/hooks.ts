@@ -1,7 +1,7 @@
 "use client";
 
 // One TanStack Query hook per endpoint, typed from the generated schema.
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap } from "./client";
 
 export type PerfRange = "1M" | "3M" | "YTD" | "1Y" | "ALL";
@@ -49,3 +49,32 @@ export const useLimits = (status: "all" | "active" = "all") =>
     queryKey: ["limits", status],
     queryFn: async () => unwrap(await api.GET("/api/limits", { params: { query: { status } } })),
   });
+
+// ── Tier 2 ──────────────────────────────────────────────────────────────────
+export type PnlWindow = "1D" | "1W" | "MTD" | "1M" | "3M" | "YTD" | "1Y" | "since_start";
+
+export const useConcentration = (top_n = 10) =>
+  useQuery({
+    queryKey: ["concentration", top_n],
+    queryFn: async () => unwrap(await api.GET("/api/exposures/concentration", { params: { query: { top_n } } })),
+  });
+
+export const useVolatility = () =>
+  useQuery({ queryKey: ["volatility"], queryFn: async () => unwrap(await api.GET("/api/risk/volatility")) });
+
+export const usePnl = (window: PnlWindow, method: Method | undefined, group_by: ContribGroup) =>
+  useQuery({
+    queryKey: ["pnl", window, method, group_by],
+    queryFn: async () =>
+      unwrap(await api.GET("/api/pnl/contributions", { params: { query: { window, method, group_by } } })),
+    placeholderData: (prev) => prev,
+  });
+
+/** POST /api/data/refresh, then refetch every query so the whole UI shows the new snapshot. */
+export const useRefresh = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async () => unwrap(await api.POST("/api/data/refresh")),
+    onSuccess: () => qc.invalidateQueries(),
+  });
+};

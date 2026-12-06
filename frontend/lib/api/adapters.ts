@@ -37,18 +37,14 @@ export function limitTitle(c: LimitRow): string {
   return c.scope === "portfolio" ? limitLabel(c.limit_id) : `${limitLabel(c.limit_id)} · ${scopeLabel(c.scope)}`;
 }
 
-/** Top-N rows by |pctr| plus an "Other" row whose values are plain sums of the rest (display aggregation only). */
-export function topNWithOther(rows: ContributionRow[], n = 15): ContributionRow[] {
+/**
+ * Top-N rows by |pctr| plus an "Other" row built by `other` from the remainder
+ * (plain sums of API values: display aggregation only).
+ */
+export function topNWithOther<T extends { pctr: number }>(rows: T[], n: number, other: (rest: T[]) => T): T[] {
   const sorted = [...rows].sort((a, b) => Math.abs(b.pctr) - Math.abs(a.pctr));
   if (sorted.length <= n) return sorted;
-  const rest = sorted.slice(n);
-  const other: ContributionRow = {
-    key: `Other (${rest.length})`,
-    sector: null,
-    weight: rest.reduce((s, r) => s + r.weight, 0),
-    mctr: null,
-    ctr: rest.reduce((s, r) => s + r.ctr, 0),
-    pctr: rest.reduce((s, r) => s + r.pctr, 0),
-  };
-  return [...sorted.slice(0, n), other];
+  return [...sorted.slice(0, n), other(sorted.slice(n))];
 }
+
+export const sum = <T>(rows: T[], f: (r: T) => number) => rows.reduce((s, r) => s + f(r), 0);

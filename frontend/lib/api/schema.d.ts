@@ -143,10 +143,120 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/exposures/concentration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Concentration */
+        get: operations["concentration_api_exposures_concentration_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/risk/volatility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Volatility */
+        get: operations["volatility_api_risk_volatility_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pnl/contributions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pnl Contributions */
+        get: operations["pnl_contributions_api_pnl_contributions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/data/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refresh
+         * @description Re-download prices (the only network call in the API), then recompute the snapshot.
+         */
+        post: operations["refresh_api_data_refresh_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Concentration */
+        Concentration: {
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /**
+             * Warnings
+             * @description Data problems the UI must display.
+             */
+            warnings?: string[];
+            /** Top N */
+            top_n: number;
+            /** Top */
+            top: components["schemas"]["TopPosition"][];
+            /** Top5 Share */
+            top5_share: number;
+            /** Top10 Share */
+            top10_share: number;
+            /**
+             * Hhi
+             * @description Σ h_i², h_i = |w_i| / Σ|w|
+             */
+            hhi: number;
+            /**
+             * Effective N
+             * @description 1 / HHI
+             */
+            effective_n: number;
+            /** Positions */
+            positions: number;
+            /** Participation */
+            participation: number;
+            /** Days To Liquidate Max */
+            days_to_liquidate_max: number;
+            /** Liquidity */
+            liquidity: components["schemas"]["LiquidityRow"][];
+        };
         /** ContributionRow */
         ContributionRow: {
             /** Key */
@@ -352,6 +462,21 @@ export interface components {
              */
             status: "ok" | "warning" | "breach";
         };
+        /** HoldingVol */
+        HoldingVol: {
+            /** Ticker */
+            ticker: string;
+            /** Sector */
+            sector: string;
+            /** Vol 21D */
+            vol_21d: number;
+            /** Vol 63D */
+            vol_63d: number;
+            /** Vol 252D */
+            vol_252d: number;
+            /** Vol Ewma */
+            vol_ewma: number;
+        };
         /** Holdings */
         Holdings: {
             /**
@@ -406,6 +531,27 @@ export interface components {
             /** Checks */
             checks: components["schemas"]["LimitRow"][];
         };
+        /** LiquidityRow */
+        LiquidityRow: {
+            /** Ticker */
+            ticker: string;
+            /** Shares */
+            shares: number;
+            /**
+             * Adv20
+             * @description 20-day average daily volume (shares); null if missing
+             */
+            adv20: number | null;
+            /** Days To Liquidate */
+            days_to_liquidate: number | null;
+            /**
+             * Utilization
+             * @description days_to_liquidate / days_to_liquidate_max
+             */
+            utilization: number | null;
+            /** Status */
+            status: ("ok" | "warning" | "breach") | null;
+        };
         /** Performance */
         Performance: {
             /**
@@ -442,6 +588,104 @@ export interface components {
             drawdown: number;
             /** Rolling Vol 63D */
             rolling_vol_63d: number | null;
+        };
+        /** PnlContributions */
+        PnlContributions: {
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /**
+             * Warnings
+             * @description Data problems the UI must display.
+             */
+            warnings?: string[];
+            /** Window */
+            window: string;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "factor" | "historical";
+            /**
+             * Group By
+             * @enum {string}
+             */
+            group_by: "position" | "sector" | "asset_class";
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Nav Start */
+            nav_start: number;
+            /** Nav End */
+            nav_end: number;
+            /**
+             * Total Pnl Usd
+             * @description Σ P&L_i = NAV_end − NAV_start
+             */
+            total_pnl_usd: number;
+            /** Total Pnl Pct Nav */
+            total_pnl_pct_nav: number;
+            /** High Pctr Flag */
+            high_pctr_flag: number;
+            /** Rows */
+            rows: components["schemas"]["PnlRow"][];
+        };
+        /** PnlRow */
+        PnlRow: {
+            /** Key */
+            key: string;
+            /** Sector */
+            sector?: string | null;
+            /** Weight */
+            weight: number;
+            /** Pnl Usd */
+            pnl_usd: number;
+            /**
+             * Pnl Pct Nav
+             * @description P&L / NAV at window start
+             */
+            pnl_pct_nav: number;
+            /**
+             * Pctr
+             * @description Risk share under the requested method, for the side-by-side view
+             */
+            pctr: number;
+            /**
+             * Risk Without Reward
+             * @description PCTR above the high_pctr_flag threshold while P&L < 0
+             */
+            risk_without_reward: boolean;
+        };
+        /** RefreshResult */
+        RefreshResult: {
+            /**
+             * Status
+             * @constant
+             */
+            status: "ok";
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /** Last Refresh */
+            last_refresh: string | null;
+            /**
+             * Tickers
+             * @description Tickers downloaded into the cache
+             */
+            tickers: number;
+            /** Warnings */
+            warnings?: string[];
         };
         /** Summary */
         Summary: {
@@ -522,6 +766,27 @@ export interface components {
             /** Active Warnings */
             active_warnings: number;
         };
+        /** TopPosition */
+        TopPosition: {
+            /** Ticker */
+            ticker: string;
+            /** Name */
+            name: string;
+            /** Sector */
+            sector: string;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "long" | "short";
+            /** Weight */
+            weight: number;
+            /**
+             * Share Of Gross
+             * @description |w_i| / Σ|w|
+             */
+            share_of_gross: number;
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -560,6 +825,45 @@ export interface components {
             hist_99_usd: number;
             /** Param 99 Usd */
             param_99_usd: number;
+        };
+        /** VolPoint */
+        VolPoint: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Vol 21D */
+            vol_21d: number | null;
+            /** Vol 63D */
+            vol_63d: number | null;
+        };
+        /** Volatility */
+        Volatility: {
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /**
+             * Warnings
+             * @description Data problems the UI must display.
+             */
+            warnings?: string[];
+            /** Ewma Lambda */
+            ewma_lambda: number;
+            /**
+             * Ex Ante Vol
+             * @description Annualized, default covariance method
+             */
+            ex_ante_vol: number;
+            /** Holdings */
+            holdings: components["schemas"]["HoldingVol"][];
+            /**
+             * Portfolio Rolling
+             * @description Rolling vol of pro forma NAV returns, annualized
+             */
+            portfolio_rolling: components["schemas"]["VolPoint"][];
         };
     };
     responses: never;
@@ -782,6 +1086,110 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    concentration_api_exposures_concentration_get: {
+        parameters: {
+            query?: {
+                top_n?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Concentration"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    volatility_api_risk_volatility_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Volatility"];
+                };
+            };
+        };
+    };
+    pnl_contributions_api_pnl_contributions_get: {
+        parameters: {
+            query?: {
+                window?: "1D" | "1W" | "MTD" | "1M" | "3M" | "YTD" | "1Y" | "since_start";
+                method?: ("factor" | "historical") | null;
+                group_by?: "position" | "sector" | "asset_class";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PnlContributions"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    refresh_api_data_refresh_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefreshResult"];
                 };
             };
         };
